@@ -9,11 +9,11 @@ export function Limit({name,label,value}:{name:string;label:string;value?:number
 }
 export function EventForm({event,submit}:{event?:SportEvent;submit:Submit}){
  const [category,setCategory]=useState<Category>(event?.category??'A')
- return <form onSubmit={e=>submit(e,'event')}><h3>{event?'Edit event':'Add event'}</h3>
+ return <form onSubmit={e=>submit(e,'event')}><h3>{event?'Edit event':'Add new event'}</h3>
  {event&&<Hidden name="event_id" value={event.id}/>}
- <label>Name<input required name="name" maxLength={80} defaultValue={event?.name}/></label>
+ <label>Event name<input required name="name" maxLength={80} defaultValue={event?.name}/></label>
  <label>Category<select name="category" value={category} onChange={e=>setCategory(e.target.value as Category)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
  {category!=='C'&&<Limit key={category} name="team_limit" label="Participants per team" value={event?.category===category?event.team_limit:(category==='A'?2:3)}/>}
  {category==='C'&&<Limit name="group_size" label="Students per group" value={event?.group_size}/>}
- <button>Save event</button></form>
+ <button>{event?'Save event':'Create event'}</button></form>
 }

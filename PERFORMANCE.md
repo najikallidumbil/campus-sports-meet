@@ -42,3 +42,22 @@ The production build, three database suites and direct HTTP tests passed. Browse
 ## Deployment and limits
 
 Rehearse the migration on restored sports staging after the previous migrations, then deploy the matching build. Verify cache invalidation across the chosen hosting instances. Direct database edits outside the application use timed revalidation. Existing fixtures have no match-time field. The public page therefore links to published brackets without assigning upcoming times. Live hosting latency, external photo delivery, field vitals, long-session memory growth and sustained competition-day capacity remain unverified.
+
+## Championship redesign verification
+
+The redesigned production build was measured with the same synthetic gateway. The following comparison uses the previously optimized build as its baseline.
+
+| Measurement | Previous design | Championship design |
+|---|---:|---:|
+| Home median response | 29 ms | 29 ms |
+| Manager overview median response | 125 ms | 123 ms |
+| Warm board API median response | 15 ms | 16 ms |
+| Home encoded JavaScript | 139,145 bytes | 139,507 bytes |
+| Manager encoded JavaScript | 144,362 bytes | 145,646 bytes |
+| Home HTML | 18,727 bytes | 26,096 bytes |
+| Manager HTML | 10,356 bytes | 15,660 bytes |
+| Home Lighthouse performance | 97 | 94 |
+| Manager Lighthouse performance | 96 | 99 |
+| Home / manager Lighthouse LCP | 2.2 / 2.1 s | 2.2 / 2.2 s |
+
+Both pages scored 100 for Lighthouse accessibility and zero CLS. The public results transition took 339 ms. The concurrent request burst finished in 178 ms with nine upstream calls. These are local lab measurements. Hosted performance and field INP require traffic from actual devices.

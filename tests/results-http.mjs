@@ -31,7 +31,8 @@ const gateway=http.createServer((req,res)=>{
    if(url.pathname==='/rest/v1/student_ratings')return send([])
    if(url.pathname.includes('/rpc/')||['meet_catalog','registration_controls','meet_results','scoring_rules','draft_places','admin_result_events'].includes(url.pathname.split('/').at(-1)))return send({code:url.pathname.includes('/rpc/')?'PGRST202':'PGRST205'},404)
  }
- if(url.pathname.endsWith('/rpc/fixture_page'))return send({events:[{id:event.id,name:'Chess'}],fixture})
+ if(url.pathname.endsWith('/rpc/meet_public_counts'))return send({students:210,categories:{A:13,B:8,C:7}})
+ if(url.pathname.endsWith('/rpc/fixture_page'))return send(empty?{events:[],fixture:null}:{events:[{id:event.id,name:'Chess'}],fixture})
  if(url.pathname==='/rest/v1/rpc/published_fixtures')return send([])
  if(url.pathname==='/auth/v1/user')return send({id:user})
  if(url.pathname.startsWith('/rest/v1/rpc/admin_')){
@@ -43,9 +44,9 @@ const gateway=http.createServer((req,res)=>{
  }
  if(url.pathname.endsWith('/rpc/draw_identity'))return send(user==='admin'?'admin':user==='draw'?'DRAW_ADMIN':null)
  if(url.pathname.endsWith('/rpc/team_overview'))return send({name:'Team 1',students:1,registrations:0,events:1,points:30,registration_open:true})
- if(url.pathname.endsWith('/rpc/draw_directory'))return send([])
+ if(url.pathname.endsWith('/rpc/draw_directory'))return send([{id:event.id,name:'Chess',format:'knockout',category:'B',enabled:true,closed:true,working:false,official:true,count:2,matches:1}])
  if(url.pathname.endsWith('/rpc/draw_workspace'))return send([])
- if(url.pathname==='/rest/v1/rpc/official_board')return send(empty?{...board,results:[],events:[],teams:teams.map(t=>({...t,scored:0,points:0,overall_rank:1}))}:board)
+ if(url.pathname==='/rest/v1/rpc/official_board')return send(empty?{...board,results:[],events:[],teams:teams.map(t=>({...t,scored:0,points:0,a_points:0,b_points:0,c_points:0,firsts:0,seconds:0,thirds:0,overall_rank:1}))}:board)
  if(url.pathname==='/rest/v1/rpc/meet_command'){
    mutationCalls++
    let raw=''
@@ -93,12 +94,15 @@ try{
  assert.match(await (await fetch(base+'/staff/results',{headers:{cookie:'sports_session=manager'}})).text(),/Team 1(?:<!-- -->)? results/)
  const adminHeaders={cookie:'sports_session=admin'}
  assert.equal((await fetch(base+'/staff',{headers:adminHeaders})).url,base+'/admin')
- for(const [path,marker] of [['','Quick actions'],['teams','Team 1'],['teams/1','Rename team'],['students','Search students'],['students/'+studentId,'Event participation'],['events','Add event'],['registrations','All categories'],['registration-control','Open All Registrations'],['results','Batch publication'],['leaderboard','Internal Overall'],['reports','Download CSV'],['draws','Fixture Management'],['settings','Participation limits'],['users','User Management'],['logout','Sign out']]){
+ for(const [path,marker] of [['','Quick actions'],['teams','Team 1'],['teams/1','Rename team'],['students','Search students'],['students/'+studentId,'Event participation'],['events','Add new event'],['events/new','Create event'],['registrations','All categories'],['registration-control','Open All Registrations'],['results','Batch publication'],['leaderboard','Internal Overall'],['reports','Download CSV'],['draws','Fixture Management'],['settings','Participation limits'],['users','User Management'],['logout','Sign out']]){
   const r=await fetch(base+'/admin/'+path,{headers:adminHeaders})
   assert.match(r.headers.get('cache-control')??'',/no-store/,path);assert.equal(r.status,200,path);assert.ok((await r.text()).includes(marker),path)
  }
  for(const audience of ['public','manager','draw']){
   const headers=audience==='public'?{}:{cookie:'sports_session='+audience}
+  assert.equal((await fetch(base+'/admin/events/new',{headers,redirect:'manual'})).status,307)
+  const create=await fetch(base+'/api/manage',{method:'POST',headers:{...headers,origin:base,'Content-Type':'application/json'},body:JSON.stringify({action:'event',name:'Test event',category:'A',team_limit:'2'})})
+  assert.equal(create.status,audience==='public'?401:403)
   for(const suffix of ['','?export=csv'])assert.equal((await fetch(base+'/api/admin/leaderboard'+suffix,{headers})).status,audience==='public'?401:403)
   assert.equal((await fetch(base+'/admin/leaderboard',{headers,redirect:'manual'})).status,307)
  }
@@ -136,7 +140,7 @@ try{
        const cards=await page.locator('.team-block').allTextContents()
        assert.match(cards[0],/Team 2/);assert.match(cards[1],/Team 1/);assert.match(cards[2],/Team 3/)
      }
-     await page.getByRole('link',{name:'Category A',exact:true}).click()
+     await page.getByRole('link',{name:/^Category A\b/}).click()
      await page.getByText('No published results match these filters.').waitFor()
      await page.getByRole('link',{name:'All results',exact:true}).click()
      await page.getByText('4 group members').click()
@@ -168,11 +172,33 @@ try{
    await page.getByText('Changes saved.',{exact:true}).waitFor()
    await controls.getByRole('button',{name:'Reopen All Registrations'}).waitFor()
    await context.addCookies([{name:'sports_session',value:'manager',url:base}])
+   await page.setViewportSize({width:360,height:800})
+   await page.goto(base+'/staff')
+   await page.getByRole('link',{name:'Register participants'}).waitFor()
+   await page.locator('.mobile-menu summary').click()
+   await page.locator('.mobile-menu').getByRole('link',{name:'Event Registration',exact:true}).click()
+   await page.waitForURL('**/staff/register')
+   await page.getByRole('link',{name:'All events',exact:true}).waitFor()
    await page.goto(base+'/staff/register?event='+event.id)
    await page.getByText('Registration is currently closed by the Super Admin.',{exact:true}).waitFor()
    assert.ok(await page.getByRole('button',{name:'Save group draft'}).isDisabled())
    registrationOpen=true
    await page.waitForFunction(()=>Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Save group draft'&&!b.disabled),{},{timeout:25000})
+   if(process.env.DESIGN_SHOTS){
+    const {mkdir}=await import('node:fs/promises')
+    const out=process.env.DESIGN_SHOTS;await mkdir(out,{recursive:true})
+    const race={...event,id:studentId,name:'100m Race',category:'A',kind:'individual',completed:true,published_at:'2026-11-27T09:00:00Z'}
+    board.events.unshift(race)
+    board.results.push(...teams.map(t=>({event_id:race.id,team_id:t.id,entry_id:'test-'+t.id,place:t.id,points:[15,10,5][t.id-1],winners:[{name:'Test athlete '+t.id,photo:null}]})))
+    await fetch(base+'/api/manage',{method:'POST',headers:{...adminHeaders,origin:base,'Content-Type':'application/json'},body:JSON.stringify({action:'publish',event_id:race.id})})
+    for(const [name,url,user,width] of [
+     ['home-desktop','/','',1440],['home-mobile','/','',390],['home-tablet','/','',768],['leaderboard','/leaderboard','',1280],['individual','/results/A','',1280],['group','/results/C','',1280],['fixtures','/fixtures','',1280],['login','/staff','',1280],['admin','/admin','admin',1280],['manager','/staff','manager',1280],['draw','/draw','draw',1280],['registration','/staff/register?event='+event.id,'manager',390],['result-entry','/admin/results?event='+event.id,'admin',1280]
+    ]){
+      await context.clearCookies();if(user)await context.addCookies([{name:'sports_session',value:user,url:base}])
+      await page.setViewportSize({width,height:850});await page.goto(base+url);if(name==='admin')await page.getByRole('heading',{name:'Quick actions'}).waitFor();await page.waitForLoadState('networkidle');await page.screenshot({path:out+'/'+name+'.png',fullPage:true})
+    }
+    board.events.shift();board.results.splice(1)
+   }
    empty=true
    const changed=await fetch(base+'/api/manage',{method:'POST',headers:{cookie:'sports_session=admin',origin:base,'Content-Type':'application/json'},body:JSON.stringify({action:'unpublish',event_id:event.id})})
    assert.equal(changed.status,200)
@@ -180,6 +206,18 @@ try{
    await page.reload()
    await page.getByText('Official results will appear here once published.').waitFor()
    assert.equal(await page.locator('.team-block.neutral').count(),3)
+   if(process.env.DESIGN_SHOTS){
+     await fetch(base+'/api/manage',{method:'POST',headers:{...adminHeaders,origin:base,'Content-Type':'application/json'},body:JSON.stringify({action:'entry',event_id:event.id})})
+     for(const width of [1440,768,390]){
+       await page.setViewportSize({width,height:850})
+       await page.goto(base)
+       await page.getByRole('heading',{name:'The challenge awaits.'}).waitFor()
+       assert.equal(await page.locator('.position').count(),0)
+       await page.screenshot({path:process.env.DESIGN_SHOTS+'/opening-'+width+'.png',fullPage:true})
+     }
+     await page.locator('.small-nav summary').click()
+     await page.screenshot({path:process.env.DESIGN_SHOTS+'/mobile-navigation.png'})
+   }
    for(const [audience,paths] of [
      ['public',['/','/leaderboard','/teams','/results','/results/A','/results/B','/results/C','/fixtures','/staff']],
      ['manager',['/staff','/staff/students','/staff/team','/staff/register','/staff/register?event='+event.id,'/staff/registrations','/staff/fixtures','/staff/results','/staff/leaderboard','/staff/profile']],

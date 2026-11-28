@@ -1,5 +1,6 @@
 'use client'
 import {useState} from 'react'
+import type {CSSProperties} from 'react'
 import Photo from './photo'
 import type {PublicEvent,PublicResult,Team} from '@/lib/types'
 export function Avatar({name,src}:{name:string;src?:string|null}){
@@ -12,8 +13,8 @@ export default function ResultCard({event,results,teams}:{event:Pick<PublicEvent
  <div className="finishers">{results.map(r=>{
  const team=teams.find(t=>t.id===r.team_id)
  const name=(group?team?.name:r.winners[0]?.name)||team?.name||'Winner'
- return <section className={'finisher medal-'+r.place} key={r.entry_id}>
- <small>{['Official award','Gold · 1st','Silver · 2nd','Bronze · 3rd'][r.place??0]}</small>
+ return <section className={'finisher medal-'+r.place} key={r.entry_id} style={{'--team-accent':team?.color??'var(--teal)'} as CSSProperties}>
+ <b className="finish-number" aria-hidden="true">{r.place?String(r.place).padStart(2,'0'):'—'}</b><small>{['Official award','Gold · 1st','Silver · 2nd','Bronze · 3rd'][r.place??0]}</small>
  <Avatar name={name} src={group?team?.logo_url:r.winners[0]?.photo}/>
  <h4>{name}</h4>{!group&&<p>{team?.name}</p>}<strong>{r.points} pts</strong>
  {group&&<GroupMembers members={r.winners}/>}

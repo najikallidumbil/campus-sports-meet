@@ -1,14 +1,23 @@
 import {Avatar} from './result-card'
 import type {CSSProperties} from 'react'
 import type {OfficialBoard} from '@/lib/types'
+
 export default function Podium({board,publishedCount}:{board:Pick<OfficialBoard,'events'|'teams'|'totalEvents'|'legacy'>;publishedCount?:number}){
- const {teams,events}=board
- const published=events.length>0||teams.some(t=>Number(t.scored)>0)
- const podium=[...teams]
- if(published&&teams.length===3&&teams[0].overall_rank!==teams[1].overall_rank) [podium[0],podium[1]]=[podium[1],podium[0]]
- return <section id="standings"><div className="section-title"><h2>Overall championship</h2>{!board.legacy&&<span>{publishedCount??events.length} / {board.totalEvents} events published</span>}</div>
- <div className="champ-podium">{podium.map(t=><article key={t.id} className={'team-block '+(published?'medal-'+t.overall_rank:'neutral')} style={{'--team-accent':/^#[\da-f]{6}$/i.test(t.color||'')?t.color:undefined} as CSSProperties}>
- <small>{published?'Rank '+t.overall_rank:'Awaiting results'}</small><Avatar name={t.name} src={t.logo_url}/><h3>{t.name}</h3>
- <strong className="champ-score">{t.points}<span> pts</span></strong>{!board.legacy&&<div className="medals"><span>Gold <b>{t.firsts}</b></span><span>Silver <b>{t.seconds}</b></span><span>Bronze <b>{t.thirds}</b></span></div>}
- {!board.legacy&&<div className="split-points">A · {t.a_points}　 B · {t.b_points}　 C · {t.c_points}</div>}</article>)}</div></section>
+ const count=publishedCount??board.events.length
+ const live=count>0||board.teams.some(t=>t.scored>0)
+ const teams=[...board.teams]
+ if(live&&teams.length===3&&teams[0].overall_rank!==teams[1].overall_rank) [teams[0],teams[1]]=[teams[1],teams[0]]
+ return <section id="standings" className="broadcast">
+   <div className="broadcast-heading"><div><small>Official standings</small><h2>Overall championship</h2></div>
+   {!board.legacy&&<div className="progress-box"><span>{count} / {board.totalEvents} events published</span>
+   <progress value={count} max={Math.max(board.totalEvents,1)} aria-label="Competition progress"/></div>}</div>
+   {!live&&<p className="opening-note">The championship opens level. Positions follow the first official result.</p>}
+   <div className="score-lineup">{teams.map(t=><article key={t.id} className={'score-lane team-block '+(live?'medal-'+t.overall_rank:'neutral')} style={{'--team-accent':t.color??'var(--teal)','--mobile-rank':live?t.overall_rank:0} as CSSProperties}>
+    <div className="lane-identity"><Avatar name={t.name} src={t.logo_url}/><h3>{t.name}</h3>{live&&<b className="position">Rank {t.overall_rank}</b>}</div>
+    <div className="lane-points">{t.points}<span>PTS</span></div>
+    {!board.legacy&&<div className="lane-detail"><div className="medal-strip">{[t.firsts,t.seconds,t.thirds].map((value,i)=>{
+      const label=['Gold','Silver','Bronze'][i];return <span key={label} title={label} aria-label={label+' medals: '+value}><i aria-hidden="true" className={'disc disc-'+i}/>{value}</span>
+    })}</div><div className="lane-categories">{[t.a_points,t.b_points,t.c_points].map((v,i)=><span key={i} title={'Category '+'ABC'[i]+' points'}>{'ABC'[i]} <b>{v}</b></span>)}</div></div>}
+   </article>)}</div>
+ </section>
 }

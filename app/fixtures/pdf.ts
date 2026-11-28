@@ -19,7 +19,7 @@ export async function exportSheet(name:string,bracket:Bracket,group:boolean){
  function start(){
    ctx!.fillStyle='#fff';ctx!.fillRect(0,0,canvas.width,canvas.height)
    ctx!.fillStyle='#163c32';ctx!.font='bold 38px sans-serif';ctx!.fillText(name,60,70,1120)
-   ctx!.font='22px sans-serif';ctx!.fillText('Campus Athletics · Published '+new Date(bracket.published_at!).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST',60,112)
+   ctx!.font='22px sans-serif';ctx!.fillText('Wafy Sports · Published '+new Date(bracket.published_at!).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST',60,112)
    y=180
  }
  function line(text:string,bold=false){

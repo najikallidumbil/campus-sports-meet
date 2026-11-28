@@ -16,6 +16,8 @@ const gateway=http.createServer(async(req,res)=>{
  const tid=Number(user?.slice(-1))||1
  const tables={teams,students:students.filter(s=>s.team_id===tid),events,entries:[],entry_members:[],registration_controls:[],scoring_rules:[],meet_settings:[{}],staff:[{id:user,role:'leader',team_id:tid}]}
  let data=path==='official_board'?board:path==='published_fixtures'?[]:path==='user'?{id:user}:tables[path]??[]
+ if(path==='meet_public_counts')data={students:210,categories:{A:13,B:8,C:7}}
+ if(path==='fixture_page')data={events:[],fixture:null}
  if(path==='team_overview')data={name:'Team '+tid,students:70,registrations:0,events:28,points:20,registration_open:true}
  if(Array.isArray(data)){const offset=Number(u.searchParams.get('offset'));data=data.slice(offset,offset+Number(u.searchParams.get('limit')||1000))}
  res.setHeader('content-type','application/json');res.end(JSON.stringify(data))
@@ -45,7 +47,7 @@ try{
  await page.addInitScript(()=>{window.metrics={CLS:0,LCP:0};new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)window.metrics.CLS+=e.value}).observe({type:'layout-shift',buffered:true});new PerformanceObserver(l=>{for(const e of l.getEntries())window.metrics.LCP=e.startTime}).observe({type:'largest-contentful-paint',buffered:true})})
  await page.goto(base+path);await page.waitForLoadState('networkidle');console.log('mobile '+path,await page.evaluate(()=>({...window.metrics,js_encoded_bytes:performance.getEntriesByType('resource').filter(r=>r.name.split('?')[0].endsWith('.js')).reduce((n,r)=>n+r.encodedBodySize,0),nodes:document.querySelectorAll('*').length})));if(path==='/'){
  const origin=await page.evaluate(()=>performance.timeOrigin),start=performance.now()
- await page.getByRole('link',{name:'All results',exact:true}).click();await page.waitForURL('**/results')
+ await page.getByRole('link',{name:/^All results/}).click();await page.waitForURL('**/results')
  await page.getByRole('heading',{name:'Official results',exact:true}).waitFor()
  assert.equal(await page.evaluate(()=>performance.timeOrigin),origin)
  await page.evaluate(()=>{window.eventTimes=[];new PerformanceObserver(l=>{for(const e of l.getEntries())if(e.interactionId)window.eventTimes.push(e.duration)}).observe({type:'event',durationThreshold:16})})

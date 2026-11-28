@@ -34,6 +34,12 @@ export function useStaffForm(controls?:RegistrationControl[]) {
         if(r.status===401) router.refresh()
         throw new Error((await r.json()).error)
       }
+      if(action==='event'&&!fields.has('event_id')){
+        setNotice('Event created.')
+        router.replace('/admin/events')
+        router.refresh()
+        return
+      }
       if(action==='student'||action==='rename') form.reset()
       if(!['login','logout'].includes(action)) setNotice('Changes saved.')
       if(action==='login'){const {destination}=await r.json();if(destination!=='/staff'){router.replace(destination);return}}

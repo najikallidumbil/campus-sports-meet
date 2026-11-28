@@ -1,4 +1,4 @@
-# College Sports Meet requirements
+# Campus Sports Meet requirements
 
 ## Approved starter scope
 

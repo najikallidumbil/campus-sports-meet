@@ -32,6 +32,7 @@ export function POST(req: NextRequest) {
       }
       await db('rpc/meet_command','POST',{command:b.action,payload:{...b,items,team_id,members,winners,previous:(b.previous||'').split(',').filter(Boolean)}})
     }
+    if(['student','delete_student','event','delete_event'].includes(b.action)) revalidateTag('meet-counts',{expire:0})
     if(['rename','event','delete_event','publish','publish_batch','unpublish','delete_result','delete_student'].includes(b.action))
       revalidateTag('official-board',{expire:0})
     if(['rename','event','delete_event','entry','lineup','group_draft','withdraw','delete_student'].includes(b.action))

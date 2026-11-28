@@ -8,7 +8,7 @@ import type {Team,Student} from '@/lib/types'
 import {groups} from '../navigation'
 import Overview,{Upgrade} from '../overview'
 import Leaderboard from '../leaderboard'
-import {Management,Logout,Rename,StudentActions} from '../management'
+import {Management,NewEvent,Logout,Rename,StudentActions} from '../management'
 import DrawPage from '../../draw/page'
 import Photo from '../../photo'
 import {StudentPhoto} from '../../staff/registration'
@@ -17,6 +17,7 @@ export default async function Page({params,searchParams}:{params:Promise<{path?:
  const {db}=await requireAdmin()
  const path=(await params).path??[],[section='',id]=path
  const q:Params=Object.fromEntries(Object.entries(await searchParams).map(([k,v])=>[k,Array.isArray(v)?v[0]:v]))
+ if(section==='events'&&id==='new'&&path.length===2)return <NewEvent/>
  if(!groups.some(g=>g.links.some(l=>l[0]===section))||path.length>2||(id&&!['students','teams'].includes(section)))notFound()
  try{
  if(!section)return <Overview/>

@@ -17,6 +17,14 @@ export function StudentActions({teams,student}:{teams:Team[];student?:Student}){
 }
 export function Rename({team}:{team:Team}){const {submit,busy,notice}=useStaffForm();return <details><summary>Rename team</summary><form onSubmit={e=>submit(e,'rename')}><input type="hidden" name="team_id" value={team.id}/><label>Team name<input required maxLength={80} defaultValue={team.name} name="name"/></label><button disabled={busy}>Save name</button>{notice&&<p role="status">{notice}</p>}</form></details>}
 export function Logout(){const {submit,busy,notice}=useStaffForm();return <form onSubmit={e=>submit(e,'logout')}><p>Sign out of the Super Admin account?</p><button disabled={busy}>Sign out</button> <Link prefetch={false} href="/admin">Cancel</Link>{notice&&<p role="alert">{notice}</p>}</form>}
+export function NewEvent(){
+ const {submit,busy,notice}=useStaffForm()
+ return <section className="new-event-panel">
+ <Link href="/admin/events">← Event list</Link>
+ <fieldset disabled={busy} className="competition"><EventForm submit={submit}/></fieldset>
+ {notice&&<p role="status">{notice}</p>}
+ </section>
+}
 export function Management({data:d,section,q}:{data:Dashboard;section:string;q:Params}){
  const {submit,busy,notice}=useStaffForm(d.controls)
  const [category,cat]=useState(q.category??''),[query,search]=useState(q.q??'')
@@ -25,7 +33,7 @@ export function Management({data:d,section,q}:{data:Dashboard;section:string;q:P
  {section==='registration-control'&&<RegistrationControls data={d} submit={submit} busy={busy}/>}
  {section==='results'&&<ResultDesk data={d} submit={submit} busy={busy} initialStatus={q.status} selected={q.event}/>}
  {section==='settings'&&<fieldset disabled={busy} className="competition forms"><form onSubmit={e=>submit(e,'settings')}><h3>Participation limits</h3><Limit name="student_limit" label="Maximum events per student" value={d.studentLimit}/><button>Save limit</button></form>{d.rules.map(r=><form key={r.category} onSubmit={e=>submit(e,'rules')}><h3>Category {r.category} scoring</h3><input type="hidden" name="category" value={r.category}/>{(['first_points','second_points','third_points'] as const).map((k,i)=><label key={k}>Place {i+1}<input type="number" name={k} required min="0" defaultValue={r[k]}/></label>)}<button>Save points</button></form>)}</fieldset>}
- {section==='events'&&<fieldset className="competition" disabled={busy}><details><summary>Add event</summary><EventForm submit={submit}/></details><div className="portal-tabs">{['','A','B','C'].map(c=><button key={c} onClick={()=>cat(c)} aria-pressed={category===c}>{c?'Category '+c:'All Events'}</button>)}</div><label>Search events<input type="search" value={query} onChange={e=>search(e.target.value)}/></label>
+ {section==='events'&&<fieldset className="competition" disabled={busy}><Link className="create-event-action" href="/admin/events/new">Add new event <span aria-hidden="true">＋</span></Link><div className="portal-tabs">{['','A','B','C'].map(c=><button key={c} onClick={()=>cat(c)} aria-pressed={category===c}>{c?'Category '+c:'All Events'}</button>)}</div><label>Search events<input type="search" value={query} onChange={e=>search(e.target.value)}/></label>
  {filtered.map(e=><details key={e.id} className="panel"><summary>{e.name} · Category {e.category}</summary><p>{e.kind==='team'?'One group of '+e.group_size:'Up to '+e.team_limit+' per team'} · {registrationOpen(d,e)?'Open':'Closed'} · {e.status}</p><EventForm event={e} submit={submit}/><form className="inline" onSubmit={x=>{if(confirm('Delete '+e.name+'?'))submit(x,'delete_event');else x.preventDefault()}}><input type="hidden" name="event_id" value={e.id}/><button>Delete event</button></form></details>)}{!filtered.length&&<p>No matching events.</p>}</fieldset>}
  {section==='registrations'&&<Registrations data={d} q={q} submit={submit} busy={busy}/>}</>
 }

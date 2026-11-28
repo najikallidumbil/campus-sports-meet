@@ -15,6 +15,7 @@ export function slotText(slot:string|null,bracket:Bracket,group:boolean){
 export default function BracketSheet({bracket,name,group,managerTeam,advance}:{bracket:Bracket;name:string;group:boolean;managerTeam?:number;advance?:(match:Match,winner:string)=>void}){
  const ref=useRef<HTMLElement>(null)
  const [exportError,setExportError]=useState('')
+ const [filter,setFilter]=useState("")
  const rounds=new Map<string,Match[]>()
  for(const match of bracket.matches){const round=rounds.get(match.round);if(round)round.push(match);else rounds.set(match.round,[match])}
  const entries=new Map(bracket.roster.map(e=>[e.id,e]))
@@ -40,7 +41,8 @@ export default function BracketSheet({bracket,name,group,managerTeam,advance}:{b
  return <article ref={ref} className="fixture-sheet"><div className="section-title"><div><h3>{name}</h3><p>{bracket.format==='league'?'Round robin':'Knockout'} · {bracket.published_at?'Published '+new Date(bracket.published_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST':'Private draw preview'}</p></div>
  {bracket.published_at&&<div className="actions no-print"><button onClick={print}>Print bracket</button><button onClick={pdf}>Export PDF</button></div>}</div>
  {exportError&&<p role="alert">{exportError}</p>}
- <div className={'bracket-grid '+bracket.format}>{Array.from(rounds,([round,matches])=><section className="bracket-round" key={round}><h4>{round}</h4><div>{matches.map(m=>{
+ <label className="no-print">Round<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All rounds</option>{Array.from(rounds.keys(),r=><option key={r}>{r}</option>)}</select></label>
+ <div className={'bracket-grid '+bracket.format}>{Array.from(rounds,([round,matches])=><section className="bracket-round" key={round} data-filtered={!!filter&&round!==filter}><h4>{round}</h4><div>{matches.map(m=>{
  const winner=bracket.outcomes[m.n]?.winner
  const players=[resolveSlot(m.a,bracket.outcomes),resolveSlot(m.b,bracket.outcomes)]
  return <article className="match-card" key={m.n}><small>Match {m.n} · {winner?'Completed':!m.b?'Bye':players.every(Boolean)?'Ready':'Awaiting opponents'}</small>
