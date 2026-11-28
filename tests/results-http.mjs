@@ -1,0 +1,159 @@
+// Run after npm run build. Set PLAYWRIGHT_MODULE and CHROME_PATH for viewport checks.
+import assert from 'node:assert/strict'
+import http from 'node:http'
+import {once} from 'node:events'
+import {spawn} from 'node:child_process'
+import {createRequire} from 'node:module'
+
+const teams=[1,2,3].map((id,i)=>({id,name:'Team '+id,points:30-i*10,overall_rank:id,a_points:0,b_points:0,c_points:30-i*10,firsts:i===0?1:0,seconds:i===1?1:0,thirds:i===2?1:0,scored:1}))
+const event={id:'relay',name:'4×100m Relay',kind:'team',category:'C',registration_open:true,team_limit:null,group_size:4}
+const result={event_id:'relay',team_id:1,entry_id:'group',place:1,points:30,winners:Array.from({length:4},(_,i)=>({name:'Runner '+(i+1),photo:null}))}
+const board={teams,results:[result],students:[],totalEvents:28,events:[{...event,completed:true,published_at:'2026-11-27T08:00:00Z'}]}
+const studentId='00000000-0000-4000-8000-000000000001'
+let legacy=false
+let empty=false
+let mutationCalls=0
+let registrationOpen=true
+const gateway=http.createServer((req,res)=>{
+ const url=new URL(req.url,'http://localhost')
+ const user=req.headers.authorization?.slice(7)
+ const send=(data,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data))}
+ if(legacy){
+   if(url.pathname==='/rest/v1/team_standings')return send(teams.map(({id,name,points,scored})=>({id,name,points,scored})))
+   if(url.pathname==='/rest/v1/student_ratings')return send([])
+   if(url.pathname.includes('/rpc/')||['meet_catalog','registration_controls','meet_results','scoring_rules','draft_places','admin_result_events'].includes(url.pathname.split('/').at(-1)))return send({code:url.pathname.includes('/rpc/')?'PGRST202':'PGRST205'},404)
+ }
+ if(url.pathname==='/rest/v1/rpc/published_fixtures')return send([])
+ if(url.pathname==='/auth/v1/user')return send({id:user})
+ if(url.pathname.startsWith('/rest/v1/rpc/admin_')){
+   if(user!=='admin')return send({},403)
+   if(url.pathname.endsWith('admin_standings'))return send({official:teams,projected:teams.map(t=>({...t,correction_delta:0})),draft:teams,published:1,pending:1,winners:[]})
+   if(url.pathname.endsWith('admin_assignments'))return send([])
+   return send({teams:teams.map(t=>({id:t.id,students:0,registrations:0})),events:1,notEntered:0,drafts:0,registrationOpen:true,pendingDraws:0,publishedDraws:0,activity:[]})
+ }
+ if(url.pathname.endsWith('/rpc/draw_identity'))return send(user==='admin'?'admin':'DRAW_ADMIN')
+ if(url.pathname.endsWith('/rpc/draw_workspace'))return send([])
+ if(url.pathname==='/rest/v1/rpc/official_board')return send(empty?{...board,results:[],events:[],teams:teams.map(t=>({...t,scored:0,points:0,overall_rank:1}))}:board)
+ if(url.pathname==='/rest/v1/rpc/meet_command'){
+   mutationCalls++
+   let raw=''
+   req.on('data',part=>raw+=part)
+   req.on('end',()=>{const body=JSON.parse(raw);if(user==='admin'&&body.command==='registration_control')registrationOpen=body.payload.registration_open==='true';send({})})
+   return
+ }
+ if(user==='draw'&&url.pathname==='/rest/v1/staff')return send([])
+ if(!['manager','admin'].includes(user))return send({},401)
+ const staff={id:user,role:user==='manager'?'leader':'admin',team_id:user==='manager'?1:null}
+ const privateTables=['admin_result_events','draft_places','result_history','awards','public_photo_permissions']
+ const table=url.pathname.split('/').at(-1)
+ if(table==='students'&&url.searchParams.get('id')==='eq.'+studentId)return send([{id:studentId,team_id:1,name:'Test Student'}])
+ if(user==='manager'&&privateTables.includes(table))return send({},403)
+ const controls=[['global','meet'],['category','A'],['category','B'],['category','C'],['event','relay']].map(([scope,target])=>({scope,target,registration_open:scope==='global'?registrationOpen:true,opens_at:null,closes_at:null}))
+ const data={registration_controls:controls,registration_audit:[],staff:[staff],teams,events:[event],admin_result_events:[{...event,status:'PUBLISHED',result_version:1,pending_edit:true}],students:[],entries:[],entry_members:[],scoring_rules:[{category:'C',first_points:30,second_points:20,third_points:10}],meet_settings:[{registration_open:true,student_limit:null}],draft_places:[{event_id:'relay',entry_id:'private-nomination',place:1}],result_history:[],awards:[],public_photo_permissions:[]}
+ send((data[table]??[]).slice(Number(url.searchParams.get('offset'))||0))
+})
+gateway.listen(0,'127.0.0.1')
+await once(gateway,'listening')
+const port=Number(process.env.RESULT_TEST_PORT||34985)
+const base='http://127.0.0.1:'+port
+const server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p',String(port)],{stdio:'pipe',env:{...process.env,SUPABASE_URL:'http://127.0.0.1:'+gateway.address().port,SUPABASE_PUBLISHABLE_KEY:'test'}})
+let browser
+try{
+ for(let i=0;i<100;i++){try{await fetch(base+'/api/board');break}catch{await new Promise(r=>setTimeout(r,100))}}
+ for(const audience of ['public','manager','admin']){
+   const headers=audience==='public'?{}:{cookie:'sports_session='+audience}
+   const r=await fetch(base+'/api/dashboard',{headers})
+   assert.equal(r.status,audience==='public'?401:200)
+   assert.equal((await r.text()).includes('private-nomination'),audience==='admin')
+   if(audience==='admin')continue
+   for(const action of ['student','delete_student','draft','publish','publish_batch','unpublish','delete_result']){
+     const req=await fetch(base+'/api/manage',{method:'POST',headers:{...headers,origin:base,'Content-Type':'application/json'},body:JSON.stringify({action})})
+     assert.equal(req.status,audience==='public'?401:403)
+   }
+ }
+ assert.equal(mutationCalls,0)
+ assert.ok(!(await (await fetch(base+'/api/board')).text()).includes('private-nomination'))
+ assert.match(await (await fetch(base+'/staff',{headers:{cookie:'sports_session=manager'}})).text(),/Team 1(?:<!-- -->)? results/)
+ const adminHeaders={cookie:'sports_session=admin'}
+ assert.equal((await fetch(base+'/staff',{headers:adminHeaders})).url,base+'/admin')
+ for(const [path,marker] of [['','Quick actions'],['teams','Team 1'],['teams/1','Rename team'],['students','Search students'],['students/'+studentId,'Event participation'],['events','Add event'],['registrations','All categories'],['registration-control','Open All Registrations'],['results','Batch publication'],['leaderboard','Internal Overall'],['reports','Download CSV'],['draws','Fixture Management'],['settings','Participation limits'],['users','User Management'],['logout','Sign out']]){
+  const r=await fetch(base+'/admin/'+path,{headers:adminHeaders})
+  assert.match(r.headers.get('cache-control')??'',/no-store/,path);assert.equal(r.status,200,path);assert.ok((await r.text()).includes(marker),path)
+ }
+ for(const audience of ['public','manager','draw']){
+  const headers=audience==='public'?{}:{cookie:'sports_session='+audience}
+  for(const suffix of ['','?export=csv'])assert.equal((await fetch(base+'/api/admin/leaderboard'+suffix,{headers})).status,audience==='public'?401:403)
+  assert.equal((await fetch(base+'/admin/leaderboard',{headers,redirect:'manual'})).status,307)
+ }
+ const csv=await fetch(base+'/api/admin/leaderboard?export=csv&mode=comparison',{headers:adminHeaders})
+ assert.match(csv.headers.get('cache-control'),/no-store/)
+ assert.match(await csv.text(),/PRIVATE — UNPUBLISHED RESULTS/)
+ legacy=true
+ assert.equal((await (await fetch(base+'/api/board')).json()).teams.length,3)
+ assert.deepEqual(await (await fetch(base+'/api/fixtures')).json(),[])
+ for(const audience of ['admin','manager']){
+   const page=await fetch(base+'/staff',{headers:{cookie:'sports_session='+audience}})
+   assert.ok((await page.text()).includes(audience==='admin'?'requires the sports database migrations':'Events and registrations'))
+ }
+ assert.ok(!(await (await fetch(base+'/fixtures')).text()).includes('temporarily unavailable'))
+ legacy=false
+ console.log('Production API and role-specific dashboard checks passed.')
+ if(process.env.PLAYWRIGHT_MODULE){
+   const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE)
+   browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH})
+   const page=await browser.newPage()
+   for(const width of [375,768,1440]){
+     await page.setViewportSize({width,height:900})
+     await page.goto(base)
+     await page.getByRole('heading',{name:'Overall championship'}).waitFor()
+     assert.equal(await page.locator('.race-card').count(),1)
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'overflow at '+width)
+     if(width>500){
+       const cards=await page.locator('.team-block').allTextContents()
+       assert.match(cards[0],/Team 2/);assert.match(cards[1],/Team 1/);assert.match(cards[2],/Team 3/)
+     }
+     await page.getByRole('link',{name:'Category A',exact:true}).click()
+     await page.getByText('No published results match these filters.').waitFor()
+     await page.getByRole('link',{name:'All results',exact:true}).click()
+     await page.getByText('4 group members').click()
+     await page.locator('.group-member').filter({hasText:'Runner 1'}).first().waitFor()
+   }
+   const context=page.context()
+   await context.addCookies([{name:'sports_session',value:'admin',url:base}])
+   await page.goto(base+'/admin/registration-control')
+   const controls=page.locator('#registration-control')
+   await controls.getByRole('button',{name:'Close All Registrations'}).waitFor()
+   for(const width of [375,768,1440]){
+     await page.setViewportSize({width,height:900})
+     assert.ok(await controls.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Control panel overflow at '+width)
+     await page.getByRole('button',{name:'Toggle navigation'}).click()
+     if(width<=800){
+       await page.locator('aside').getByRole('link',{name:'Overall Leaderboard'}).click()
+       await page.reload()
+       await page.getByRole('heading',{name:'Internal Overall — Includes Unpublished Results'}).waitFor()
+       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Admin standings overflow at '+width)
+       await page.goBack();await page.goto(base+'/admin/registration-control')
+     }else{
+       assert.ok(await page.locator('aside').isHidden())
+       await page.getByRole('button',{name:'Toggle navigation'}).click()
+     }
+   }
+   page.once('dialog',dialog=>dialog.accept())
+   await controls.getByRole('button',{name:'Close All Registrations'}).click()
+   await page.getByText('Changes saved.',{exact:true}).waitFor()
+   await controls.getByRole('button',{name:'Reopen All Registrations'}).waitFor()
+   await context.addCookies([{name:'sports_session',value:'manager',url:base}])
+   await page.goto(base+'/staff')
+   await page.getByText('Registration is currently closed by the Super Admin.',{exact:true}).waitFor()
+   assert.ok(await page.getByRole('button',{name:'Save group draft'}).isDisabled())
+   registrationOpen=true
+   await page.waitForFunction(()=>Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Save group draft'&&!b.disabled),{},{timeout:25000})
+   empty=true
+   await page.goto(base)
+   await page.reload()
+   await page.getByText('Official results will appear here once published.').waitFor()
+   assert.equal(await page.locator('.team-block.neutral').count(),3)
+   console.log('Phone, tablet, desktop, filters, group expansion and neutral empty state passed.')
+ }
+} finally {await browser?.close();server.kill();gateway.closeAllConnections();gateway.close()}
+

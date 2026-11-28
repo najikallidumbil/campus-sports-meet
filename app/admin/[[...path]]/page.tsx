@@ -1,0 +1,51 @@
+import {notFound} from 'next/navigation'
+import {privateBoard,requireAdmin,selectedMode,summary} from '@/lib/admin'
+import {moduleData,pageNumber,rosterPage,uuid,type Params} from '@/lib/admin-data'
+import {missingSchema,optionalSchema} from '@/lib/sports'
+import type {Team,Student} from '@/lib/types'
+import {groups} from '../navigation'
+import Overview,{Upgrade} from '../overview'
+import Leaderboard from '../leaderboard'
+import {Management,Logout,Rename,StudentActions} from '../management'
+import DrawPage from '../../draw/page'
+import Photo from '../../photo'
+import {StudentPhoto} from '../../staff/registration'
+export const dynamic='force-dynamic'
+export default async function Page({params,searchParams}:{params:Promise<{path?:string[]}>;searchParams:Promise<Record<string,string|string[]|undefined>>}){
+ const {db}=await requireAdmin()
+ const path=(await params).path??[],[section='',id]=path
+ const q:Params=Object.fromEntries(Object.entries(await searchParams).map(([k,v])=>[k,Array.isArray(v)?v[0]:v]))
+ if(!groups.some(g=>g.links.some(l=>l[0]===section))||path.length>2||(id&&!['students','teams'].includes(section)))notFound()
+ try{
+ if(!section)return <Overview/>
+ if(section==='draws')return <DrawPage/>
+ if(section==='logout')return <Logout/>
+ if(section==='leaderboard'){const mode=selectedMode(q.mode);return <Leaderboard board={await privateBoard(mode==='draft')} mode={mode}/>}
+ if(section==='reports')return <div className="metric-grid">{[['official','Official standings'],['projected','Projected standings'],['draft','Draft results'],['comparison','Leaderboard comparison']].map(([mode,name])=><article className="panel" key={mode}><h2>{name}</h2>{mode!=='official'&&<p>PRIVATE — UNPUBLISHED RESULTS</p>}<a href={'/api/admin/leaderboard?export=csv&mode='+mode}>Download CSV</a></article>)}</div>
+ if(section==='users'){
+ const [users,teams]=await Promise.all([db<{account:string;role:string;team_id:number|null}[]>('rpc/admin_assignments','POST',{}),db<Team[]>('teams?order=id')])
+ return <section className="panel">{users.map(u=><div key={u.account+u.role} className="row"><strong>{u.account}</strong>{u.role==='admin'?'Super Admin':u.role==='leader'?'Team Manager':'Draw Admin'}　{teams.find(t=>t.id===u.team_id)?.name}</div>)}</section>
+ }
+ if(section==='teams'){
+ const [teams,s,b]=await Promise.all([db<Team[]>('teams?order=id'),optionalSchema(summary(),null),optionalSchema(privateBoard(),null)])
+ const list=teams.filter(t=>!id||String(t.id)===id)
+ if(id&&!list.length)notFound()
+ return <div className="forms">{list.map(t=>{const stats=s?.teams.find(r=>r.id===t.id);return <article key={t.id} className="panel"><h2><Photo src={t.logo_url} name=""/><a href={'/admin/teams/'+t.id}>{t.name}</a></h2>{stats&&<><p>Manager · {stats.manager??'Unassigned'}</p><p><a href={'/admin/students?team='+t.id}>{stats.students} students</a> · <a href={'/admin/registrations?team='+t.id}>{stats.registrations} registrations</a></p></>}
+ {b&&<p>Published {b.official.find(r=>r.id===t.id)?.points} pts · Internal {b.projected.find(r=>r.id===t.id)?.points} pts</p>}{id&&<Rename team={t}/>}</article>})}</div>
+ }
+ if(section==='students'){
+ if(id){if(!uuid(id))notFound();const [s]=await db<Student[]>('students?id=eq.'+id);if(!s)notFound()
+ const [[team],members,individual]=await Promise.all([db<Team[]>('teams?id=eq.'+s.team_id),optionalSchema(db<{entries:{events:{name:string}};event_id:string}[]>('entry_members?select=event_id,entries(events(name))&student_id=eq.'+id),[]),db<{events:{name:string};event_id:string}[]>('entries?select=event_id,events(name)&student_id=eq.'+id)])
+ const history=new Map(individual.map(m=>[m.event_id,m.events.name]))
+ for(const m of members)history.set(m.event_id,m.entries.events.name)
+ return <section className="panel"><StudentPhoto student={s}/><h2>{s.name}</h2><p>{team?.name}</p><h3>Event participation</h3>{history.size?Array.from(history,([key,name])=><p key={key}><a href={'/admin/registrations?event='+key+'&team='+s.team_id}>{name}</a></p>):<p>No registered events.</p>}<StudentActions teams={[]} student={s}/></section>}
+ const {teams,students,page,next}=await rosterPage(q)
+ const pageUrl=(n:number)=>'?'+new URLSearchParams({q:q.q??'',team:q.team??'',page:String(n)})
+ return <><StudentActions teams={teams}/><form className="admin-filters"><label>Search students<input type="search" name="q" defaultValue={q.q}/></label><label>Team<select name="team" defaultValue={q.team}><option value="">All teams</option>{teams.map(t=><option value={t.id} key={t.id}>{t.name}</option>)}</select></label><button>Search</button></form>
+ {students.map(s=><div className="row" key={s.id}><a href={'/admin/students/'+s.id}><StudentPhoto student={s}/>{s.name}</a><span>{teams.find(t=>t.id===s.team_id)?.name}</span></div>)}{!students.length&&<p>No matching students.</p>}<div className="portal-tabs">{page>1&&<a href={pageUrl(page-1)}>Previous</a>}<span>Page {pageNumber(q.page)}</span>{next&&<a href={pageUrl(page+1)}>Next</a>}</div></>
+ }
+ const data=await moduleData(section,q)
+ if(data.schemaPending)return <><Upgrade/>{['events','registrations'].includes(section)&&data.events.map(e=><details key={e.id} className="panel"><summary>{e.name}</summary><p>{e.kind==='team'?'Group':'Individual'} event</p>{section==='registrations'&&data.entries.filter(r=>r.event_id===e.id).map(r=><p key={r.id}>{data.teams.find(t=>t.id===r.team_id)?.name} · {data.students.find(s=>s.id===r.student_id)?.name??'Team entry'}</p>)}</details>)}</>
+ return <Management section={section} q={q} data={data}/>
+ }catch(e){if(missingSchema(e))return <Upgrade/>;throw e}
+}

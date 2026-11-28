@@ -1,0 +1,36 @@
+import type { NextRequest } from 'next/server'
+import { input, respond } from '@/lib/api'
+import { session, SportsError } from '@/lib/sports'
+
+
+export function POST(req: NextRequest) {
+  return respond(async()=>{
+    const {staff,db} = await session()
+    const b = await input(req)
+    const admin = staff.role==='admin'
+    const team_id = admin ? Number(b.team_id) : staff.team_id
+    const name = b.name?.trim()
+    if (['rename','student','delete_student','event','delete_event','global_registration','registration_control','settings','rules','draft','publish','unpublish','publish_batch','delete_result'].includes(b.action) && !admin)
+      throw new SportsError(403,'Admin access required.')
+    if (['rename','student','event'].includes(b.action) && (!name || name.length>80))
+      throw new SportsError(400,'Enter a name of 1–80 characters.')
+    if (b.action==='rename') await db('teams?id=eq.'+Number(b.team_id),'PATCH',{name})
+    else if (b.action==='student') await db('students','POST',{team_id,name})
+    else if (b.action==='delete_student') {
+      if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(b.student_id ?? ''))
+        throw new SportsError(400,'Select a student to remove.')
+      const removed = await db<{id:string}[]>('students?id=eq.'+b.student_id+'&select=id','DELETE')
+      if (!removed.length) throw new SportsError(404,'Student no longer on the roster.')
+    }
+    else {
+      const members = (b.members || b.student_id || '').split(',').filter(Boolean)
+      const winners = [b.first || '',b.second || '',b.third || '']
+      let items:unknown
+      if(b.action==='publish_batch'){
+        try {items=JSON.parse(b.items)} catch {throw new SportsError(400,'Invalid event selection.')}
+      }
+      await db('rpc/meet_command','POST',{command:b.action,payload:{...b,items,team_id,members,winners,previous:(b.previous||'').split(',').filter(Boolean)}})
+    }
+    return {}
+  })
+}
