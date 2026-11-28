@@ -59,3 +59,11 @@ body {color:var(--forest);background:var(--stone);font-family:Inter,"Segoe UI",A
 .meet-footer {background-image:repeating-linear-gradient(120deg,transparent 0 14px,#ffffff12 14px 15px);background-size:16% 100%;background-position:62% 0;background-repeat:no-repeat}
 .results-wire .race-card:first-of-type .finish-number {font-size:30px}
 @media(max-width:620px){.score-lineup{display:flex;flex-direction:column}.broadcast .score-lane{order:var(--mobile-rank);border:0;border-bottom:1px solid #55766a}.score-lineup{border-bottom:0}.lane-detail{gap:24px}}
+
+.draw-layout {display:grid;grid-template-columns:minmax(170px,210px) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start}
+.draw-layout>aside {background:var(--forest);color:var(--stone);padding:16px;position:sticky;top:12px}
+.draw-layout>aside strong {display:block;padding:10px 6px}.draw-layout>aside .module-nav{display:grid;gap:2px;border:0}
+.draw-layout>aside nav a {background:transparent;color:var(--stone);border-radius:0;padding:10px}
+.draw-layout>aside nav a[aria-current=page] {background:var(--teal);color:var(--forest)}
+.draw-main {min-width:0}.draw-main>h2 {font:800 clamp(28px,4vw,48px)/1 var(--display);margin:14px 0}
+@media(max-width:760px){.draw-layout{grid-template-columns:minmax(0,1fr)}.draw-layout>aside{position:static;padding:10px}.draw-layout>aside .module-nav{grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}.draw-layout>aside nav a{font-size:.84rem}}

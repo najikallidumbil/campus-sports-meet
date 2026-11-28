@@ -23,7 +23,7 @@ const gateway=http.createServer((req,res)=>{
    let raw='';req.on('data',p=>raw+=p);req.on('end',()=>{
      const {email,password}=JSON.parse(raw),account=email.split('@')[0]
      if(password!=='synthetic-test'||!['manager','manager2','manager3','draw','admin'].includes(account))return send({},401)
-     send({access_token:account,expires_in:3600})
+     send({access_token:account,expires_in:3600,user:{id:account}})
    });return
  }
  if(legacy){

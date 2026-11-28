@@ -52,6 +52,11 @@ test('draw permissions, fair brackets, drafts, revision approval and progression
  }
  await assert.rejects(draw('generate',chess),/close registration/)
  await meet('global_registration',{registration_open:false})
+ if(process.env.DRAW_BROWSER_TEST==='1'){
+   await db.exec('reset role')
+   const {verifyDrawBrowser}=await import('./draw-browser.mjs')
+   await verifyDrawBrowser(db,{operator,manager,chess})
+ }
  await login(operator)
  await draw('generate',chess)
  const directory=await scalar('select draw_directory()')

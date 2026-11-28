@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import {drawSession} from '@/lib/draw-server'
 import {MatchHighlight} from '../championship-sections'
 import {TeamHome,ManagerNav,type Summary} from './team-home'
 import './manager.css'
@@ -16,10 +17,19 @@ import type {Params} from '@/lib/admin-data'
 const items=[['','Dashboard'],['team','My Team'],['students','Students'],['register','Event Registration'],['registrations','My Registrations'],['fixtures','Draws & Fixtures'],['results','Published Results'],['leaderboard','Overall Leaderboard'],['profile','Profile and Settings']]
 export default async function TeamPortal({section='',q={}}:{section?:string;q?:Params}){
  if(!items.some(([slug])=>slug===section))notFound()
- const ctx=await session().catch(e=>{if(e instanceof SportsError&&[401,403].includes(e.status))return null;throw e})
+ const ctx=await session().catch(e=>{if(e instanceof SportsError&&e.status===401)return null;
+   if(e instanceof SportsError&&e.status===403)return 'unassigned' as const;throw e})
+ if(ctx==='unassigned'){
+   const draw=await drawSession().catch(e=>{
+     if(missingSchema(e)||e instanceof SportsError&&[401,403].includes(e.status))return null
+     throw e
+   })
+   if(draw)redirect('/draw')
+   return <StaffLogin/>
+ }
  if(!ctx)return <StaffLogin/>
  if(ctx.staff.role==='admin')redirect('/admin')
- const team=ctx.staff.team_id,{db}=ctx
+ const {staff,db}=ctx,team=staff.team_id
  const scope='team_id=eq.'+team
  async function paged<T>(query:string){
  const list:T[]=[];for(;;){const p=await db<T[]>(query+'&limit=250&offset='+list.length);list.push(...p);if(p.length<250)return list}
@@ -50,7 +60,7 @@ export default async function TeamPortal({section='',q={}}:{section?:string;q?:P
  paged<Member>('entry_members?select=entry_id,student_id,event_id,team_id&'+scope+'&order=event_id,student_id'),
  db<RegistrationControl[]>('registration_controls?select=scope,target,registration_open,opens_at,closes_at')
  ])
- const d:Dashboard={staff:ctx!.staff,students:[],teams:[],events,entries,members,controls,rules:[],awards:[],drafts:[],studentLimit:null,registrationOpen:false}
+ const d:Dashboard={staff,students:[],teams:[],events,entries,members,controls,rules:[],awards:[],drafts:[],studentLimit:null,registrationOpen:false}
  if(selected){
  const e=events.find(x=>x.id===selected);if(!e)notFound()
  const [students,settings]=await Promise.all([paged<Student>('students?'+scope+'&order=name,id'),db<{student_limit:number|null}[]>('meet_settings?select=student_limit')])
