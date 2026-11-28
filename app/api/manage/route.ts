@@ -1,4 +1,5 @@
 import type { NextRequest } from 'next/server'
+import {revalidateTag} from 'next/cache'
 import { input, respond } from '@/lib/api'
 import { session, SportsError } from '@/lib/sports'
 
@@ -31,6 +32,10 @@ export function POST(req: NextRequest) {
       }
       await db('rpc/meet_command','POST',{command:b.action,payload:{...b,items,team_id,members,winners,previous:(b.previous||'').split(',').filter(Boolean)}})
     }
+    if(['rename','event','delete_event','publish','publish_batch','unpublish','delete_result','delete_student'].includes(b.action))
+      revalidateTag('official-board',{expire:0})
+    if(['rename','event','delete_event','entry','lineup','group_draft','withdraw','delete_student'].includes(b.action))
+      revalidateTag('published-fixtures',{expire:0})
     return {}
   })
 }

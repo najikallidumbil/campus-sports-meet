@@ -1,12 +1,14 @@
 'use client'
+import Link from 'next/link'
 import {useState} from 'react'
 import type {Dashboard,Team,Student} from '@/lib/types'
 import {registrationOpen} from '@/lib/registration-policy'
 import {useStaffForm} from '../staff/use-staff-form'
 import {Registration,StudentPhoto,teamRegistration} from '../staff/registration'
 import {EventForm,Limit} from '../staff/competition'
-import RegistrationControls from '../staff/registration-controls'
-import ResultDesk from '../staff/result-desk'
+import dynamic from 'next/dynamic'
+const RegistrationControls=dynamic(()=>import('../staff/registration-controls'))
+const ResultDesk=dynamic(()=>import('../staff/result-desk'))
 import type {Params} from '@/lib/admin-data'
 export function StudentActions({teams,student}:{teams:Team[];student?:Student}){
  const {submit,notice,busy}=useStaffForm()
@@ -14,14 +16,14 @@ export function StudentActions({teams,student}:{teams:Team[];student?:Student}){
  <details><summary>Add student</summary><form onSubmit={e=>submit(e,'student')}><label>Team<select name="team_id">{teams.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label><label>Name<input name="name" required maxLength={80}/></label><button disabled={busy}>Add student</button></form></details>}</>
 }
 export function Rename({team}:{team:Team}){const {submit,busy,notice}=useStaffForm();return <details><summary>Rename team</summary><form onSubmit={e=>submit(e,'rename')}><input type="hidden" name="team_id" value={team.id}/><label>Team name<input required maxLength={80} defaultValue={team.name} name="name"/></label><button disabled={busy}>Save name</button>{notice&&<p role="status">{notice}</p>}</form></details>}
-export function Logout(){const {submit,busy,notice}=useStaffForm();return <form onSubmit={e=>submit(e,'logout')}><p>Sign out of the Super Admin account?</p><button disabled={busy}>Sign out</button> <a href="/admin">Cancel</a>{notice&&<p role="alert">{notice}</p>}</form>}
+export function Logout(){const {submit,busy,notice}=useStaffForm();return <form onSubmit={e=>submit(e,'logout')}><p>Sign out of the Super Admin account?</p><button disabled={busy}>Sign out</button> <Link prefetch={false} href="/admin">Cancel</Link>{notice&&<p role="alert">{notice}</p>}</form>}
 export function Management({data:d,section,q}:{data:Dashboard;section:string;q:Params}){
  const {submit,busy,notice}=useStaffForm(d.controls)
  const [category,cat]=useState(q.category??''),[query,search]=useState(q.q??'')
  const filtered=d.events.filter(e=>(!category||category===e.category)&&e.name.toLowerCase().includes(query.toLowerCase()))
  return <>{notice&&<p role="status" className="panel">{notice}</p>}
  {section==='registration-control'&&<RegistrationControls data={d} submit={submit} busy={busy}/>}
- {section==='results'&&<ResultDesk data={d} submit={submit} busy={busy} initialStatus={q.status}/>}
+ {section==='results'&&<ResultDesk data={d} submit={submit} busy={busy} initialStatus={q.status} selected={q.event}/>}
  {section==='settings'&&<fieldset disabled={busy} className="competition forms"><form onSubmit={e=>submit(e,'settings')}><h3>Participation limits</h3><Limit name="student_limit" label="Maximum events per student" value={d.studentLimit}/><button>Save limit</button></form>{d.rules.map(r=><form key={r.category} onSubmit={e=>submit(e,'rules')}><h3>Category {r.category} scoring</h3><input type="hidden" name="category" value={r.category}/>{(['first_points','second_points','third_points'] as const).map((k,i)=><label key={k}>Place {i+1}<input type="number" name={k} required min="0" defaultValue={r[k]}/></label>)}<button>Save points</button></form>)}</fieldset>}
  {section==='events'&&<fieldset className="competition" disabled={busy}><details><summary>Add event</summary><EventForm submit={submit}/></details><div className="portal-tabs">{['','A','B','C'].map(c=><button key={c} onClick={()=>cat(c)} aria-pressed={category===c}>{c?'Category '+c:'All Events'}</button>)}</div><label>Search events<input type="search" value={query} onChange={e=>search(e.target.value)}/></label>
  {filtered.map(e=><details key={e.id} className="panel"><summary>{e.name} · Category {e.category}</summary><p>{e.kind==='team'?'One group of '+e.group_size:'Up to '+e.team_limit+' per team'} · {registrationOpen(d,e)?'Open':'Closed'} · {e.status}</p><EventForm event={e} submit={submit}/><form className="inline" onSubmit={x=>{if(confirm('Delete '+e.name+'?'))submit(x,'delete_event');else x.preventDefault()}}><input type="hidden" name="event_id" value={e.id}/><button>Delete event</button></form></details>)}{!filtered.length&&<p>No matching events.</p>}</fieldset>}
@@ -38,9 +40,9 @@ function Registrations({data:d,q,submit,busy}:{data:Dashboard;q:Params;submit:Re
  return view==='student'?members.map(s=>({...base,label:s.name,people:[s]})):[{...base,label:view==='team'?t.name:e.name,people:members}]
  })).filter(r=>[r.event.name,r.team.name,...r.people.map(s=>s.name)].join(' ').toLowerCase().includes(term)).sort((a,b)=>a.label.localeCompare(b.label))
  const url=(change:Record<string,string>)=>{const p=new URLSearchParams();Object.entries({...q,...change}).forEach(([k,v])=>{if(v)p.set(k,v)});return '/admin/registrations?'+p}
- if(event){const state=teamRegistration(d,event,team);return <fieldset className="competition" disabled={busy}><a href={url({event:''})}>Back to registrations</a><h2>{event.name} · {d.teams.find(t=>t.id===team)?.name}</h2><p>{state.status} · {Math.max(0,state.capacity-state.members.length)} slots available</p><Registration key={event.id+team+state.members.map(m=>m.student_id).join()+state.status+state.entries.map(e=>e.is_draft).join()} event={event} team={team} data={d} submit={submit}/>
+ if(event){const state=teamRegistration(d,event,team);return <fieldset className="competition" disabled={busy}><Link prefetch={false} href={url({event:''})}>Back to registrations</Link><h2>{event.name} · {d.teams.find(t=>t.id===team)?.name}</h2><p>{state.status} · {Math.max(0,state.capacity-state.members.length)} slots available</p><Registration key={event.id+team+state.members.map(m=>m.student_id).join()+state.status+state.entries.map(e=>e.is_draft).join()} event={event} team={team} data={d} submit={submit}/>
  {state.entries.map(e=><form className="inline" key={e.id} onSubmit={x=>submit(x,'withdraw')}><input type="hidden" name="id" value={e.id}/>{!registrationOpen(d,event)&&<input type="hidden" name="override_confirmed" value="true"/>}<button>Withdraw {students.get(e.student_id??'')?.name??'group'}</button></form>)}</fieldset>}
  return <><form className="admin-filters"><label>View<select name="view" defaultValue={view}>{['event','team','student'].map(v=><option key={v}>{v}</option>)}</select></label><label>Team<select name="team" defaultValue={q.team}><option value="">All teams</option>{d.teams.map(t=><option value={t.id} key={t.id}>{t.name}</option>)}</select></label><label>Category<select name="category" defaultValue={q.category}><option value="">All categories</option>{['A','B','C'].map(c=><option key={c}>{c}</option>)}</select></label><label>Search<input name="q" defaultValue={q.q}/></label><button>Filter</button></form>
- {rows.slice((page-1)*12,page*12).map((r,i)=><article className="roster-row" key={i}><strong><a href={url({event:r.event.id,team:String(r.team.id)})}>{r.event.name} · {r.team.name}</a></strong><span>{r.state.status} · {r.state.capacity-r.state.members.length} slots available</span><div>{r.people.map(s=><span key={s.id}><StudentPhoto student={s}/>{s.name} </span>)}</div></article>)}
- {!rows.length&&<p>No matching registrations.</p>}<div className="portal-tabs">{page>1&&<a href={url({page:String(page-1)})}>Previous</a>}{rows.length>page*12&&<a href={url({page:String(page+1)})}>Next</a>}</div></>
+ {rows.slice((page-1)*12,page*12).map((r,i)=><article className="roster-row" key={i}><strong><Link prefetch={false} href={url({event:r.event.id,team:String(r.team.id)})}>{r.event.name} · {r.team.name}</Link></strong><span>{r.state.status} · {r.state.capacity-r.state.members.length} slots available</span><div>{r.people.map(s=><span key={s.id}><StudentPhoto student={s}/>{s.name} </span>)}</div></article>)}
+ {!rows.length&&<p>No matching registrations.</p>}<div className="portal-tabs">{page>1&&<Link prefetch={false} href={url({page:String(page-1)})}>Previous</Link>}{rows.length>page*12&&<Link prefetch={false} href={url({page:String(page+1)})}>Next</Link>}</div></>
 }

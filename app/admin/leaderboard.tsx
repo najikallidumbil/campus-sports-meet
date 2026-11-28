@@ -1,10 +1,11 @@
+import Link from 'next/link'
 import {comparison,type PrivateBoard,type BoardMode} from '@/lib/admin'
 import Photo from '../photo'
 const headings={projected:'Internal Overall — Includes Unpublished Results',official:'Official Overall — Published Results Only',draft:'Draft Results — Private',comparison:'Championship comparison'}
 export default function Leaderboard({board:b,mode}:{board:PrivateBoard;mode:BoardMode}){
  const link='/admin/leaderboard?mode='
  const teams=b[mode==='comparison'?'projected':mode]
- return <><nav className="portal-tabs">{(['projected','official','draft','comparison'] as const).map((m,i)=><a aria-current={mode===m?'page':undefined} href={link+m} key={m}>{['All Results','Published Only','Draft Only','Comparison'][i]}</a>)}</nav>
+ return <><nav className="portal-tabs">{(['projected','official','draft','comparison'] as const).map((m,i)=><Link prefetch={false} aria-current={mode===m?'page':undefined} href={link+m} key={m}>{['All Results','Published Only','Draft Only','Comparison'][i]}</Link>)}</nav>
  <div className="section-title"><h2>{headings[mode]}</h2><a href={'/api/admin/leaderboard?export=csv&mode='+mode}>Export CSV</a></div>
  <p>{b.published} published events · {b.pending} pending publication</p>
  {mode!=='comparison'&&<div className="admin-podium">{teams.map(t=><article key={t.id} className={'team-block medal-'+(t.scored||t.points?t.overall_rank:'neutral')} style={{borderTopColor:t.color||undefined}}>

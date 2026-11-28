@@ -16,7 +16,7 @@ test('draw permissions, fair brackets, drafts, revision approval and progression
  }
  const draw=(action,eid,payload={})=>rows('select draw_command($1,$2,$3)',[action,eid,payload])
  const meet=(command,payload)=>rows('select meet_command($1,$2)',[command,payload])
- const desk=async(id)=>(await scalar('select draw_workspace()')).find(e=>e.id===id)
+ const desk=async(id)=>scalar('select draw_event_detail($1)',[id])
  try{
  await db.exec("create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key,encrypted_password text); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;grant usage on schema auth to authenticated,anon")
  await file('supabase/schema.sql')
@@ -27,6 +27,7 @@ test('draw permissions, fair brackets, drafts, revision approval and progression
  await rows('insert into sports_draw.operators(user_id) values($1)',[operator])
  await login(operator)
  assert.equal(await scalar('select draw_identity()'),'ROTATE')
+ await assert.rejects(scalar('select draw_directory()'),/denied/)
  await assert.rejects(scalar('select draw_workspace()'),/denied/)
  await db.exec('reset role')
  await rows("update auth.users set encrypted_password='rotated-test-hash' where id=$1",[operator])
@@ -53,6 +54,9 @@ test('draw permissions, fair brackets, drafts, revision approval and progression
  await meet('global_registration',{registration_open:false})
  await login(operator)
  await draw('generate',chess)
+ const directory=await scalar('select draw_directory()')
+ assert.equal(directory.find(e=>e.id===chess).count,9)
+ assert.ok(directory.every(e=>e.entries===undefined))
  let v=(await desk(chess)).working
  const prelim=v.matches.filter(m=>m.round==='Preliminary')
  assert.equal(prelim.length,8)
@@ -109,6 +113,10 @@ test('draw permissions, fair brackets, drafts, revision approval and progression
  assert.ok(!official.some(e=>e.event_id===arm))
  await db.exec('reset role;set role anon')
  assert.deepEqual(await scalar('select published_fixtures()'),official)
+ const page=await scalar('select fixture_page($1)',[official[1].event_id])
+ assert.equal(page.events.length,2)
+ assert.deepEqual(page.fixture,official[1])
+ assert.ok(!page.events.some(e=>e.id===arm))
  await assert.rejects(scalar('select draw_workspace()'),/permission denied/)
  }finally{await db.close()}
 })

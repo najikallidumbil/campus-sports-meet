@@ -15,7 +15,9 @@ export function slotText(slot:string|null,bracket:Bracket,group:boolean){
 export default function BracketSheet({bracket,name,group,managerTeam,advance}:{bracket:Bracket;name:string;group:boolean;managerTeam?:number;advance?:(match:Match,winner:string)=>void}){
  const ref=useRef<HTMLElement>(null)
  const [exportError,setExportError]=useState('')
- const rounds=[...new Set(bracket.matches.map(m=>m.round))]
+ const rounds=new Map<string,Match[]>()
+ for(const match of bracket.matches){const round=rounds.get(match.round);if(round)round.push(match);else rounds.set(match.round,[match])}
+ const entries=new Map(bracket.roster.map(e=>[e.id,e]))
  async function pdf(){
    try{setExportError('');const {exportSheet}=await import('./pdf');await exportSheet(name,bracket,group)}
    catch{setExportError('PDF export failed. The print sheet is also available.')}
@@ -29,7 +31,7 @@ export default function BracketSheet({bracket,name,group,managerTeam,advance}:{b
  }
  function opponent(slot:string|null){
    const id=resolveSlot(slot,bracket.outcomes)
-   const e=bracket.roster.find(r=>r.id===id)
+   const e=id?entries.get(id):undefined
    if(!e)return <span className="pending-slot">{slotText(slot,bracket,group)}</span>
    return <div className={'opponent'+(managerTeam===e.team_id?' own-team':'')} style={{borderColor:/^#[\da-f]{6}$/i.test(e.color??'')?e.color!:undefined}}>
     <Avatar name={entryName(e,group)} src={group?e.logo:e.members[0]?.photo}/>
@@ -38,7 +40,7 @@ export default function BracketSheet({bracket,name,group,managerTeam,advance}:{b
  return <article ref={ref} className="fixture-sheet"><div className="section-title"><div><h3>{name}</h3><p>{bracket.format==='league'?'Round robin':'Knockout'} · {bracket.published_at?'Published '+new Date(bracket.published_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST':'Private draw preview'}</p></div>
  {bracket.published_at&&<div className="actions no-print"><button onClick={print}>Print bracket</button><button onClick={pdf}>Export PDF</button></div>}</div>
  {exportError&&<p role="alert">{exportError}</p>}
- <div className={'bracket-grid '+bracket.format}>{rounds.map(round=><section className="bracket-round" key={round}><h4>{round}</h4><div>{bracket.matches.filter(m=>m.round===round).map(m=>{
+ <div className={'bracket-grid '+bracket.format}>{Array.from(rounds,([round,matches])=><section className="bracket-round" key={round}><h4>{round}</h4><div>{matches.map(m=>{
  const winner=bracket.outcomes[m.n]?.winner
  const players=[resolveSlot(m.a,bracket.outcomes),resolveSlot(m.b,bracket.outcomes)]
  return <article className="match-card" key={m.n}><small>Match {m.n} · {winner?'Completed':!m.b?'Bye':players.every(Boolean)?'Ready':'Awaiting opponents'}</small>

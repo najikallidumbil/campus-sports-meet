@@ -1,4 +1,6 @@
 import 'server-only'
+import {cache} from 'react'
+import {unstable_cache} from 'next/cache'
 import { cookies } from 'next/headers'
 import type { RegistrationControl, RegistrationActivity, OfficialBoard, ResultAction, Dashboard, Entry, Rating, PublicEvent, PublicResult, Rule, Member, Award, Place, SportEvent, Staff, Standing, Student, Team } from './types'
 
@@ -29,16 +31,16 @@ export async function service<T>(path: string, token?: string, method = 'GET', b
   }
   return response.json()
 }
-export async function session() {
+export const session=cache(async function session() {
   const token = (await cookies()).get('sports_session')?.value
   if (!token) throw new SportsError(401,'Sign in first.')
-  const user = await service<{id:string}>('/auth/v1/user',token)
   const db = <T>(query: string, method = 'GET', body?: object) => service<T>('/rest/v1/'+query,token,method,body)
-  const [staff] = await db<Staff[]>('staff?id=eq.'+encodeURIComponent(user.id))
+  const [user,assignments]=await Promise.all([service<{id:string}>('/auth/v1/user',token),db<(Staff&{id:string})[]>('staff?select=id,role,team_id')])
+  const staff=assignments.find(s=>s.id===user.id)
   if (!staff || !['admin','leader'].includes(staff.role)) throw new SportsError(403,'No staff assignment.')
   return {staff,db}
-}
-export async function scoreboard() {
+})
+async function readBoard():Promise<OfficialBoard & {preview?:boolean}> {
   if (!url && !key) return {teams:[1,2,3].map(id=>({id,name:'Team '+id,points:0,scored:0,a_points:0,b_points:0,c_points:0,firsts:0,seconds:0,thirds:0,overall_rank:1,logo_url:undefined})),students:[] as Rating[],events:[] as PublicEvent[],results:[] as PublicResult[],totalEvents:0,preview:true}
   try {return await service<OfficialBoard>('/rest/v1/rpc/official_board')}
   catch(error){if(!missingSchema(error))throw error}
@@ -52,6 +54,7 @@ export async function scoreboard() {
   return {teams,students,events:events.filter(e=>e.completed),results,totalEvents:events.length,legacy:!teams.some(t=>t.a_points!=null)}
 
 }
+export const scoreboard=unstable_cache(readBoard,['official-board',url??'preview'],{tags:['official-board'],revalidate:30})
 export async function dashboard(context?:Awaited<ReturnType<typeof session>>): Promise<Dashboard> {
   const {staff,db} = context??await session()
   const filter = staff.role==='leader' ? '&team_id=eq.'+staff.team_id : ''
@@ -61,7 +64,7 @@ export async function dashboard(context?:Awaited<ReturnType<typeof session>>): P
     for (;;) {
       const page=await db<T[]>(query+'&limit=250&offset='+result.length)
       result.push(...page)
-      if (!page.length) return result
+      if (page.length<250) return result
     }
   }
   try {
@@ -89,4 +92,5 @@ export async function dashboard(context?:Awaited<ReturnType<typeof session>>): P
     return {staff,teams,students,events,entries,schemaPending:true,controls:[],members:[],rules:[],drafts:[],awards:[],registrationOpen:false,studentLimit:null}
   }
 }
+
 

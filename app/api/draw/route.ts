@@ -1,4 +1,5 @@
 import type {NextRequest} from 'next/server'
+import {revalidateTag} from 'next/cache'
 import {input,respond} from '@/lib/api'
 import {drawSession} from '@/lib/draw-server'
 import {service,SportsError} from '@/lib/sports'
@@ -15,5 +16,7 @@ export function POST(req:NextRequest){return respond(async()=>{
  }
  if(role!=='admin'&&role!=='DRAW_ADMIN')throw new SportsError(403,'Change the initial password and sign in again.')
  if(['configure','advance','revision'].includes(action)&&role!=='admin')throw new SportsError(403,'Super Admin approval required.')
- return service('/rest/v1/rpc/draw_command',token,'POST',{action,eid:event_id,payload})
+ const result=await service('/rest/v1/rpc/draw_command',token,'POST',{action,eid:event_id,payload})
+ if(['publish','advance','configure'].includes(action))revalidateTag('published-fixtures',{expire:0})
+ return result
 })}

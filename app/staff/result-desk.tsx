@@ -1,4 +1,5 @@
 'use client'
+import Link from 'next/link'
 import {useState,type FormEvent} from 'react'
 import ResultCard from '../result-card'
 import {StudentPhoto} from './registration'
@@ -41,12 +42,11 @@ function Editor({event,data,submit}:{event:SportEvent;data:Dashboard;submit:Subm
  {event.status==='PUBLISHED'&&<button value="unpublish">Unpublish Result</button>}{event.status!=='NOT_ENTERED'&&<button value="delete_result">Delete result</button>}</div>
  {preview&&<section><h4>Private preview</h4><ResultCard event={event} results={lines} teams={data.teams}/></section>}</form>
 }
-export default function ResultDesk({data,submit,busy,initialStatus}:{data:Dashboard;submit:Submit;busy:boolean;initialStatus?:string}){
+export default function ResultDesk({data,submit,busy,initialStatus,selected}:{data:Dashboard;submit:Submit;busy:boolean;initialStatus?:string;selected?:string}){
  const [filter,setFilter]=useState(initialStatus??''),[category,setCategory]=useState(''),[query,search]=useState('')
- const [selected,select]=useState(data.events[0]?.id)
  const [batch,setBatch]=useState<Record<string,number>>({})
  const visible=data.events.filter(e=>(!filter||e.status===filter||(filter==='DRAFT'&&e.pending_edit))&&(!category||e.category===category)&&e.name.toLowerCase().includes(query.trim().toLowerCase()))
- const event=visible.find(e=>e.id===selected)??visible[0]
+ const event=visible.find(e=>e.id===selected)
  const ready=data.events.filter(e=>(e.status==='DRAFT'||e.pending_edit)&&data.drafts.filter(d=>d.event_id===e.id).length===3)
  const chosen=ready.filter(e=>batch[e.id]===e.result_version)
  return <fieldset className="competition result-desk" disabled={busy}><h2>Result management</h2>
@@ -54,7 +54,7 @@ export default function ResultDesk({data,submit,busy,initialStatus}:{data:Dashbo
  <p>{['A','B','C'].map(c=>{const list=data.events.filter(e=>e.category===c);return 'Category '+c+' · '+list.filter(e=>e.status==='PUBLISHED').length+'/'+list.length+' published'}).join('　')}</p>
  <div className="portal-tabs">{["",...statuses].map(s=><button key={s} type="button" aria-pressed={filter===s} onClick={()=>setFilter(s)}>{s?label(s):"All Events"}</button>)}</div><div className="result-filters"><label>Search events<input type="search" value={query} onChange={e=>search(e.target.value)}/></label><label>Status<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All events</option>{statuses.map(s=><option key={s} value={s}>{label(s)}</option>)}</select></label>
  <label>Category<select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{['A','B','C'].map(c=><option key={c}>{c}</option>)}</select></label></div>
- <div className="desk-layout"><div className="event-list">{['A','B','C'].map(c=><div key={c}>{visible.some(e=>e.category===c)&&<h3>Category {c}</h3>}{visible.filter(e=>e.category===c).map(e=><button type="button" key={e.id} onClick={()=>select(e.id)} aria-pressed={selected===e.id}>{e.name}<small>{label(e.status||'NOT_ENTERED')}</small></button>)}</div>)}</div>
+ <div className="desk-layout"><div className="event-list">{['A','B','C'].map(c=><div key={c}>{visible.some(e=>e.category===c)&&<h3>Category {c}</h3>}{visible.filter(e=>e.category===c).map(e=><Link key={e.id} prefetch={false} aria-current={selected===e.id?"page":undefined} href={"/admin/results?event="+e.id+(filter?"&status="+filter:"")}>{e.name}<small>{label(e.status||'NOT_ENTERED')}</small></Link>)}</div>)}</div>
  {event&&<Editor key={event.id+':'+event.result_version} event={event} data={data} submit={submit}/>}</div>
  <details><summary>Batch publication ({ready.length} ready)</summary><form onSubmit={e=>{if(confirm('Publish all '+chosen.length+' selected results together?'))submit(e,'publish_batch');else e.preventDefault()}}>
  <input type="hidden" name="items" value={JSON.stringify(chosen.map(e=>({event_id:e.id,version:e.result_version})))}/>

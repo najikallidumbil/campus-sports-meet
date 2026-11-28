@@ -1,4 +1,5 @@
 'use client'
+import {useState} from 'react'
 import Photo from './photo'
 import type {PublicEvent,PublicResult,Team} from '@/lib/types'
 export function Avatar({name,src}:{name:string;src?:string|null}){
@@ -15,6 +16,12 @@ export default function ResultCard({event,results,teams}:{event:Pick<PublicEvent
  <small>{['Official award','Gold · 1st','Silver · 2nd','Bronze · 3rd'][r.place??0]}</small>
  <Avatar name={name} src={group?team?.logo_url:r.winners[0]?.photo}/>
  <h4>{name}</h4>{!group&&<p>{team?.name}</p>}<strong>{r.points} pts</strong>
- {group&&<details><summary>{r.winners.length} group members</summary>{r.winners.map((w,i)=><div className="group-member" key={i}><Avatar name={w.name} src={w.photo}/>{w.name}</div>)}</details>}
+ {group&&<GroupMembers members={r.winners}/>}
  </section>})}</div></article>
+}
+
+function GroupMembers({members}:{members:PublicResult['winners']}){
+ const [open,setOpen]=useState(false)
+ return <details onToggle={e=>setOpen(e.currentTarget.open)}><summary>{members.length} group members</summary>
+ {open&&members.map((w,i)=><div className="group-member" key={i}><Avatar name={w.name} src={w.photo}/>{w.name}</div>)}</details>
 }

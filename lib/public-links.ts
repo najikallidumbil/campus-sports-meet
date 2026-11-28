@@ -1,0 +1,1 @@
+export const publicLinks=[["","Overview"],["leaderboard","Overall leaderboard"],["results/A","Category A"],["results/B","Category B"],["results/C","Category C"],["results","All results"],["fixtures","Fixtures"],["teams","Teams"]]

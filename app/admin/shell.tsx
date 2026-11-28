@@ -1,5 +1,6 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
+import Link from 'next/link'
 import {usePathname} from 'next/navigation'
 import {groups} from './navigation'
 export default function Shell({children}:{children:React.ReactNode}){
@@ -20,8 +21,8 @@ export default function Shell({children}:{children:React.ReactNode}){
  return <div className={'portal '+(collapsed?'compact ':'')+(open?'drawer-open':'')}>
  {open&&<button className="shade" aria-label="Close navigation" onClick={()=>drawer(false)}/>}
  <aside ref={side} id="admin-navigation"><button className="drawer-close" onClick={()=>drawer(false)}>Close navigation</button>
- {groups.map(g=><nav key={g.label} aria-label={g.label}><small>{g.label}</small>{g.links.map(([slug,name])=><a key={slug} href={'/admin'+(slug?'/'+slug:'')} aria-current={section===slug?'page':undefined}>{name}</a>)}</nav>)}</aside>
+ {groups.map(g=><nav key={g.label} aria-label={g.label}><small>{g.label}</small>{g.links.map(([slug,name])=><Link prefetch={false} onClick={()=>drawer(false)} key={slug} href={'/admin'+(slug?'/'+slug:'')} aria-current={section===slug?'page':undefined}>{name}</Link>)}</nav>)}</aside>
  <div className="portal-main"><div className="portal-top"><button ref={trigger} aria-label="Toggle navigation" aria-controls="admin-navigation" onClick={()=>matchMedia('(max-width: 800px)').matches?drawer(!open):toggle(!collapsed)}>☰</button>
- <span><a href="/admin">Super Admin</a> / {title}</span><details><summary>Account</summary><a href="/admin/users">Staff accounts</a><a href="/admin/logout">Sign out</a></details></div>
+ <span><Link prefetch={false} href="/admin">Super Admin</Link> / {title}</span><details><summary>Account</summary><Link prefetch={false} href="/admin/users">Staff accounts</Link><Link prefetch={false} href="/admin/logout">Sign out</Link></details></div>
  <h1>{title}</h1>{children}</div></div>
 }

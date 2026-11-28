@@ -6,10 +6,11 @@ import {spawn} from 'node:child_process'
 import {createRequire} from 'node:module'
 
 const teams=[1,2,3].map((id,i)=>({id,name:'Team '+id,points:30-i*10,overall_rank:id,a_points:0,b_points:0,c_points:30-i*10,firsts:i===0?1:0,seconds:i===1?1:0,thirds:i===2?1:0,scored:1}))
-const event={id:'relay',name:'4×100m Relay',kind:'team',category:'C',registration_open:true,team_limit:null,group_size:4}
-const result={event_id:'relay',team_id:1,entry_id:'group',place:1,points:30,winners:Array.from({length:4},(_,i)=>({name:'Runner '+(i+1),photo:null}))}
+const event={id:'10000000-0000-4000-8000-000000000001',name:'4×100m Relay',kind:'team',category:'C',registration_open:true,team_limit:null,group_size:4}
+const result={event_id:'10000000-0000-4000-8000-000000000001',team_id:1,entry_id:'group',place:1,points:30,winners:Array.from({length:4},(_,i)=>({name:'Runner '+(i+1),photo:null}))}
 const board={teams,results:[result],students:[],totalEvents:28,events:[{...event,completed:true,published_at:'2026-11-27T08:00:00Z'}]}
 const studentId='00000000-0000-4000-8000-000000000001'
+const fixture={id:'official-draw',event_id:event.id,name:'Chess',kind:'individual',category:'B',format:'knockout',published_at:'2026-11-27T08:00:00Z',outcomes:{},roster:[1,2].map(i=>({id:'r'+i,team_id:i,team:'Team '+i,members:[{name:'Player '+i,photo:'https://images.example.invalid/athlete.png'}]})),matches:[{n:1,round:'Final',a:'r1',b:'r2'}]}
 let legacy=false
 let empty=false
 let mutationCalls=0
@@ -18,20 +19,31 @@ const gateway=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost')
  const user=req.headers.authorization?.slice(7)
  const send=(data,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data))}
+ if(url.pathname==='/auth/v1/token'){
+   let raw='';req.on('data',p=>raw+=p);req.on('end',()=>{
+     const {email,password}=JSON.parse(raw),account=email.split('@')[0]
+     if(password!=='synthetic-test'||!['manager','manager2','manager3','draw','admin'].includes(account))return send({},401)
+     send({access_token:account,expires_in:3600})
+   });return
+ }
  if(legacy){
    if(url.pathname==='/rest/v1/team_standings')return send(teams.map(({id,name,points,scored})=>({id,name,points,scored})))
    if(url.pathname==='/rest/v1/student_ratings')return send([])
    if(url.pathname.includes('/rpc/')||['meet_catalog','registration_controls','meet_results','scoring_rules','draft_places','admin_result_events'].includes(url.pathname.split('/').at(-1)))return send({code:url.pathname.includes('/rpc/')?'PGRST202':'PGRST205'},404)
  }
+ if(url.pathname.endsWith('/rpc/fixture_page'))return send({events:[{id:event.id,name:'Chess'}],fixture})
  if(url.pathname==='/rest/v1/rpc/published_fixtures')return send([])
  if(url.pathname==='/auth/v1/user')return send({id:user})
  if(url.pathname.startsWith('/rest/v1/rpc/admin_')){
    if(user!=='admin')return send({},403)
    if(url.pathname.endsWith('admin_standings'))return send({official:teams,projected:teams.map(t=>({...t,correction_delta:0})),draft:teams,published:1,pending:1,winners:[]})
    if(url.pathname.endsWith('admin_assignments'))return send([])
+   if(url.pathname.endsWith('admin_registration_page'))return send({teams,rows:[]})
    return send({teams:teams.map(t=>({id:t.id,students:0,registrations:0})),events:1,notEntered:0,drafts:0,registrationOpen:true,pendingDraws:0,publishedDraws:0,activity:[]})
  }
- if(url.pathname.endsWith('/rpc/draw_identity'))return send(user==='admin'?'admin':'DRAW_ADMIN')
+ if(url.pathname.endsWith('/rpc/draw_identity'))return send(user==='admin'?'admin':user==='draw'?'DRAW_ADMIN':null)
+ if(url.pathname.endsWith('/rpc/team_overview'))return send({name:'Team 1',students:1,registrations:0,events:1,points:30,registration_open:true})
+ if(url.pathname.endsWith('/rpc/draw_directory'))return send([])
  if(url.pathname.endsWith('/rpc/draw_workspace'))return send([])
  if(url.pathname==='/rest/v1/rpc/official_board')return send(empty?{...board,results:[],events:[],teams:teams.map(t=>({...t,scored:0,points:0,overall_rank:1}))}:board)
  if(url.pathname==='/rest/v1/rpc/meet_command'){
@@ -42,14 +54,14 @@ const gateway=http.createServer((req,res)=>{
    return
  }
  if(user==='draw'&&url.pathname==='/rest/v1/staff')return send([])
- if(!['manager','admin'].includes(user))return send({},401)
- const staff={id:user,role:user==='manager'?'leader':'admin',team_id:user==='manager'?1:null}
+ if(!['manager','manager2','manager3','admin'].includes(user))return send({},401)
+ const staff={id:user,role:user==='admin'?'admin':'leader',team_id:user==='admin'?null:Number(user.slice(-1))||1}
  const privateTables=['admin_result_events','draft_places','result_history','awards','public_photo_permissions']
  const table=url.pathname.split('/').at(-1)
  if(table==='students'&&url.searchParams.get('id')==='eq.'+studentId)return send([{id:studentId,team_id:1,name:'Test Student'}])
  if(user==='manager'&&privateTables.includes(table))return send({},403)
- const controls=[['global','meet'],['category','A'],['category','B'],['category','C'],['event','relay']].map(([scope,target])=>({scope,target,registration_open:scope==='global'?registrationOpen:true,opens_at:null,closes_at:null}))
- const data={registration_controls:controls,registration_audit:[],staff:[staff],teams,events:[event],admin_result_events:[{...event,status:'PUBLISHED',result_version:1,pending_edit:true}],students:[],entries:[],entry_members:[],scoring_rules:[{category:'C',first_points:30,second_points:20,third_points:10}],meet_settings:[{registration_open:true,student_limit:null}],draft_places:[{event_id:'relay',entry_id:'private-nomination',place:1}],result_history:[],awards:[],public_photo_permissions:[]}
+ const controls=[['global','meet'],['category','A'],['category','B'],['category','C'],['event','10000000-0000-4000-8000-000000000001']].map(([scope,target])=>({scope,target,registration_open:scope==='global'?registrationOpen:true,opens_at:null,closes_at:null}))
+ const data={registration_controls:controls,registration_audit:[],staff:[staff],teams,events:[event],admin_result_events:[{...event,status:'PUBLISHED',result_version:1,pending_edit:true}],students:[],entries:[],entry_members:[],scoring_rules:[{category:'C',first_points:30,second_points:20,third_points:10}],meet_settings:[{registration_open:true,student_limit:null}],draft_places:[{event_id:'10000000-0000-4000-8000-000000000001',entry_id:'private-nomination',place:1}],result_history:[],awards:[],public_photo_permissions:[]}
  send((data[table]??[]).slice(Number(url.searchParams.get('offset'))||0))
 })
 gateway.listen(0,'127.0.0.1')
@@ -60,6 +72,11 @@ const server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','
 let browser
 try{
  for(let i=0;i<100;i++){try{await fetch(base+'/api/board');break}catch{await new Promise(r=>setTimeout(r,100))}}
+ for(const [account,destination] of [['admin','/admin'],['manager','/staff'],['manager2','/staff'],['manager3','/staff'],['draw','/draw']]){
+  const login=await fetch(base+'/api/login',{method:'POST',headers:{origin:base,'Content-Type':'application/json'},body:JSON.stringify({email:account+'@example.invalid',password:'synthetic-test'})})
+  assert.equal(login.status,200,account);assert.equal((await login.json()).destination,destination)
+  assert.match(login.headers.get('set-cookie'),/HttpOnly/i)
+ }
  for(const audience of ['public','manager','admin']){
    const headers=audience==='public'?{}:{cookie:'sports_session='+audience}
    const r=await fetch(base+'/api/dashboard',{headers})
@@ -73,7 +90,7 @@ try{
  }
  assert.equal(mutationCalls,0)
  assert.ok(!(await (await fetch(base+'/api/board')).text()).includes('private-nomination'))
- assert.match(await (await fetch(base+'/staff',{headers:{cookie:'sports_session=manager'}})).text(),/Team 1(?:<!-- -->)? results/)
+ assert.match(await (await fetch(base+'/staff/results',{headers:{cookie:'sports_session=manager'}})).text(),/Team 1(?:<!-- -->)? results/)
  const adminHeaders={cookie:'sports_session=admin'}
  assert.equal((await fetch(base+'/staff',{headers:adminHeaders})).url,base+'/admin')
  for(const [path,marker] of [['','Quick actions'],['teams','Team 1'],['teams/1','Rename team'],['students','Search students'],['students/'+studentId,'Event participation'],['events','Add event'],['registrations','All categories'],['registration-control','Open All Registrations'],['results','Batch publication'],['leaderboard','Internal Overall'],['reports','Download CSV'],['draws','Fixture Management'],['settings','Participation limits'],['users','User Management'],['logout','Sign out']]){
@@ -97,11 +114,18 @@ try{
  }
  assert.ok(!(await (await fetch(base+'/fixtures')).text()).includes('temporarily unavailable'))
  legacy=false
+ const rename=await fetch(base+'/api/manage',{method:'POST',headers:{...adminHeaders,origin:base,'Content-Type':'application/json'},body:JSON.stringify({action:'rename',team_id:1,name:'Team 1'})})
+ assert.equal(rename.status,200)
  console.log('Production API and role-specific dashboard checks passed.')
  if(process.env.PLAYWRIGHT_MODULE){
    const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE)
    browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH})
    const page=await browser.newPage()
+   await page.route('https://images.example.invalid/athlete.png',route=>route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZ6kAAAAASUVORK5CYII=','base64')}))
+   await page.goto(base+'/fixtures')
+   const image=page.locator('.opponent img').first()
+   await image.scrollIntoViewIfNeeded()
+   await page.waitForFunction(()=>document.querySelector('.opponent img')?.naturalWidth===1)
    for(const width of [375,768,1440]){
      await page.setViewportSize({width,height:900})
      await page.goto(base)
@@ -129,6 +153,7 @@ try{
      await page.getByRole('button',{name:'Toggle navigation'}).click()
      if(width<=800){
        await page.locator('aside').getByRole('link',{name:'Overall Leaderboard'}).click()
+       await page.waitForURL('**/admin/leaderboard')
        await page.reload()
        await page.getByRole('heading',{name:'Internal Overall — Includes Unpublished Results'}).waitFor()
        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Admin standings overflow at '+width)
@@ -143,17 +168,36 @@ try{
    await page.getByText('Changes saved.',{exact:true}).waitFor()
    await controls.getByRole('button',{name:'Reopen All Registrations'}).waitFor()
    await context.addCookies([{name:'sports_session',value:'manager',url:base}])
-   await page.goto(base+'/staff')
+   await page.goto(base+'/staff/register?event='+event.id)
    await page.getByText('Registration is currently closed by the Super Admin.',{exact:true}).waitFor()
    assert.ok(await page.getByRole('button',{name:'Save group draft'}).isDisabled())
    registrationOpen=true
    await page.waitForFunction(()=>Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Save group draft'&&!b.disabled),{},{timeout:25000})
    empty=true
+   const changed=await fetch(base+'/api/manage',{method:'POST',headers:{cookie:'sports_session=admin',origin:base,'Content-Type':'application/json'},body:JSON.stringify({action:'unpublish',event_id:event.id})})
+   assert.equal(changed.status,200)
    await page.goto(base)
    await page.reload()
    await page.getByText('Official results will appear here once published.').waitFor()
    assert.equal(await page.locator('.team-block.neutral').count(),3)
+   for(const [audience,paths] of [
+     ['public',['/','/leaderboard','/teams','/results','/results/A','/results/B','/results/C','/fixtures','/staff']],
+     ['manager',['/staff','/staff/students','/staff/team','/staff/register','/staff/register?event='+event.id,'/staff/registrations','/staff/fixtures','/staff/results','/staff/leaderboard','/staff/profile']],
+     ['draw',['/draw','/draw/events','/draw/generate','/draw/drafts','/draw/published','/draw/brackets','/draw/export']],
+     ['admin',['/admin','/admin/teams','/admin/teams/1','/admin/students','/admin/students/'+studentId,'/admin/events','/admin/registrations','/admin/registration-control','/admin/results','/admin/draws','/admin/leaderboard?mode=comparison','/admin/reports','/admin/users','/admin/settings','/admin/logout']]
+   ]){
+    await context.clearCookies();if(audience!=='public')await context.addCookies([{name:'sports_session',value:audience,url:base}])
+    for(const path of paths){
+      assert.equal((await page.goto(base+path)).status(),200,path)
+      for(const width of [320,360,375,390,430,768,1024,1280,1440,1920]){
+        await page.setViewportSize({width,height:850})
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,path+' overflow at '+width)
+      }
+    }
+   }
+   console.log('All four audiences, 41 routes and ten viewport widths passed.')
    console.log('Phone, tablet, desktop, filters, group expansion and neutral empty state passed.')
  }
 } finally {await browser?.close();server.kill();gateway.closeAllConnections();gateway.close()}
+
 

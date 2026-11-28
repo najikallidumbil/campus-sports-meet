@@ -7,11 +7,9 @@ import {Avatar} from '../result-card'
 
 export default function DrawWorkspace({role,events}:{role:DrawRole;events:DrawEvent[]}){
  const router=useRouter()
- const [notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[selected,select]=useState(''),[filter,setFilter]=useState('all')
+ const [notice,setNotice]=useState(''),[busy,setBusy]=useState(false)
  const admin=role==='admin'
- const enabled=events.filter(e=>e.enabled)
- const list=events.filter(e=>filter==='draft'?e.working:filter==='published'?e.official:filter==='enabled'?e.enabled:true)
- const event=list.find(e=>e.id===selected)??list[0]
+ const event=events[0]
  async function run(action:string,fields:Record<string,string>={}){
    if(busy)return
    setBusy(true);setNotice('')
@@ -26,10 +24,7 @@ export default function DrawWorkspace({role,events}:{role:DrawRole;events:DrawEv
  const signout=<button onClick={()=>run('logout')}>Sign out</button>
  if(role==='ROTATE'||role==='RELOGIN')return <section><h2>Draw account activation</h2>{role==='ROTATE'?<form onSubmit={e=>form(e,'rotate')}><label>Choose a new password<input name="password" type="password" autoComplete="new-password" minLength={12} required/></label><button disabled={busy}>Change password and sign in again</button></form>:<p>Sign out and sign in with your new password.</p>}{signout}<p role="status">{notice}</p></section>
  return <fieldset disabled={busy} className="competition draw-workspace"><div className="section-title"><h2>Draw &amp; Fixture Management</h2>{signout}</div>
- <div className="draw-summary">{[['Draw-enabled',enabled.length],['Pending',enabled.filter(e=>!e.official&&!e.working).length],['Draft draws',events.filter(e=>e.working).length],['Published',events.filter(e=>e.official).length],['Generated matches',events.reduce((n,e)=>n+((e.working??e.official)?.matches.filter(m=>m.b).length??0),0)]].map(([title,count])=><div className="category-split" key={title}><small>{title}</small><h3>{Number(count)||0}</h3></div>)}</div>
- <p role="status">{notice}</p><label>Show events<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All available events</option><option value="enabled">Draw-enabled events</option><option value="draft">Draft draws</option><option value="published">Published fixtures</option></select></label>
- <div className="forms">{list.map(e=><article className="panel" key={e.id}><small>Category {e.category} · {e.format==='league'?'League':'Knockout'}</small><h3>{e.name}</h3><p>{e.entries.length} entries · Registration {e.closed?'closed':'open'}</p>
- <p>{e.official?'PUBLISHED':e.working?'DRAFT':'NOT_GENERATED'}{!e.enabled?' · Disabled':''}</p><button onClick={()=>{select(e.id);requestAnimationFrame(()=>document.getElementById('fixture-editor')?.scrollIntoView())}}>{e.official?'View fixtures':e.working?'Preview fixtures':e.enabled?'Generate draw':'Configure'}</button></article>)}</div>
+ <p role="status">{notice}</p>
  {event&&<section id="fixture-editor" key={event.id}><h2>{event.name}</h2>
  {admin&&<form key={event.id+event.format+event.enabled+event.third_place} onSubmit={e=>form(e,'configure')}><h3>Draw settings</h3><label>Opponent draw<select name="enabled" defaultValue={String(event.enabled)}><option value="true">Enabled</option><option value="false">Disabled</option></select></label>
  <label>Format<select name="format" defaultValue={event.format}><option value="knockout">Single elimination</option><option value="league">Round robin</option></select></label><label>Third-place match in knockout<select name="third_place" defaultValue={String(event.third_place)}><option value="false">Off</option><option value="true">On</option></select></label><button>Save settings</button></form>}
