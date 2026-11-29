@@ -1,7 +1,7 @@
 'use client'
 import { useDeferredValue,useMemo,useState, type FormEvent } from 'react'
 import type {Dashboard,SportEvent,Student} from '@/lib/types'
-import {registrationOpen} from '@/lib/registration-policy'
+import {registrationOpen,getEffectiveRegistrationStatus} from '@/lib/registration-policy'
 import {participation} from '@/lib/participation'
 import {ParticipationSummary} from './participation-summary'
 import Photo from '../photo'
@@ -27,7 +27,8 @@ export function Registration({data,event,team,submit}:Props){
     for(const m of data.members)if(m.event_id!==event.id)counts.set(m.student_id,(counts.get(m.student_id)??0)+1)
     return counts
   },[event.id,data.members])
-  const closed=!registrationOpen(data,event)
+  const eff=getEffectiveRegistrationStatus(data,event)
+  const closed=!eff.isOpen
   const locked=closed && data.staff.role!=='admin'
   function toggle(id:string) {
     setIds(current=>current.includes(id)?current.filter(v=>v!==id):current.length<capacity?[...current,id]:current)
@@ -36,7 +37,10 @@ export function Registration({data,event,team,submit}:Props){
     const button=(e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement|null
     submit(e,group?(button?.value==='group_draft'?'group_draft':'entry'):'lineup')
   }}>
-    {closed&&<><p>Registration is currently closed by the Super Admin.</p>{!locked&&<input type="hidden" name="override_confirmed" value="true"/>}</>}
+    {closed&&<div role="alert" className="panel" style={{background:'#fef2f2',border:'1px solid #fecaca',color:'#991b1b',padding:'10px 14px',borderRadius:6,margin:'8px 0 14px'}}>
+      <p style={{margin:0,fontWeight:600}}>{eff.teamNotice||(eff.blockingReason==='individual'?'Registration is closed for this event.':'Registration is currently blocked by the Super Admin.')}</p>
+      {!locked&&<input type="hidden" name="override_confirmed" value="true"/>}
+    </div>}
     <h3>{group?'Group lineup':'Individual participants'}</h3>
     <input type="hidden" name="team_id" value={team}/>
     <input type="hidden" name="event_id" value={event.id}/>

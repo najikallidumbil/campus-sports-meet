@@ -11,7 +11,7 @@ export function POST(req: NextRequest) {
     const admin = staff.role==='admin'
     const team_id = admin ? Number(b.team_id) : staff.team_id
     const name = b.name?.trim()
-    if (['participation_rules','rename','student','delete_student','event','delete_event','global_registration','registration_control','settings','rules','draft','publish','unpublish','publish_batch','delete_result'].includes(b.action) && !admin)
+    if (['participation_rules','rename','student','delete_student','event','delete_event','global_registration','registration_control','bulk_event_registration','settings','rules','draft','publish','unpublish','publish_batch','delete_result'].includes(b.action) && !admin)
       throw new SportsError(403,'Admin access required.')
     if (['rename','student','event'].includes(b.action) && (!name || name.length>80))
       throw new SportsError(400,'Enter a name of 1–80 characters.')
@@ -60,18 +60,25 @@ export function POST(req: NextRequest) {
       if(b.action==='publish_batch'){
         try {items=JSON.parse(b.items)} catch {throw new SportsError(400,'Invalid event selection.')}
       }
-      await db('rpc/meet_command','POST',{command:b.action,payload:{...b,items,team_id,members,winners,previous:(b.previous||'').split(',').filter(Boolean)}})
+      let event_ids: unknown
+      if(b.action==='bulk_event_registration' && b.event_ids){
+        try {event_ids=typeof b.event_ids==='string'?JSON.parse(b.event_ids):b.event_ids}
+        catch {event_ids=(b.event_ids as string).split(',').filter(Boolean)}
+      }
+      await db('rpc/meet_command','POST',{command:b.action,payload:{...b,items,event_ids,team_id,members,winners,previous:(b.previous||'').split(',').filter(Boolean)}})
     }
     if(['entry','withdraw','group_draft','lineup','publish','publish_batch','unpublish','delete_result','draft','student','delete_student'].includes(b.action)) revalidateTag('individual-awards',{expire:0})
     if(['student','delete_student','event','delete_event'].includes(b.action)) revalidateTag('meet-counts',{expire:0})
     if(['rename','event','delete_event','publish','publish_batch','unpublish','delete_result','delete_student'].includes(b.action))
       revalidateTag('official-board',{expire:0})
-    if(['publish','publish_batch','unpublish','delete_result','event','delete_event'].includes(b.action)){
+    if(['publish','publish_batch','unpublish','delete_result','event','delete_event','registration_control','global_registration','bulk_event_registration'].includes(b.action)){
       revalidateTag('schedule',{expire:0})
       revalidateTag('public-schedule',{expire:0})
     }
     if(['rename','event','delete_event','entry','lineup','group_draft','withdraw','delete_student'].includes(b.action))
       revalidateTag('published-fixtures',{expire:0})
+    if(['registration_control','global_registration','bulk_event_registration','event','delete_event'].includes(b.action))
+      revalidateTag('registration-controls',{expire:0})
     return {}
   })
 }

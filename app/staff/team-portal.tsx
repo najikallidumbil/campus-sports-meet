@@ -11,6 +11,7 @@ import {missingSchema,optionalSchema,scoreboard,session,SportsError} from '@/lib
 import type {Dashboard,Student,Team,SportEvent,Entry,Member,RegistrationControl} from '@/lib/types'
 import {StudentPhoto} from './registration'
 import {teamState} from '@/lib/team-state'
+import {getEffectiveRegistrationStatus} from '@/lib/registration-policy'
 import {pageNumber,uuid} from '@/lib/admin-data'
 import Results from '../results'
 import FixtureBrowser from '../fixtures/browser'
@@ -84,7 +85,19 @@ export default async function TeamPortal({section='',q={}}:{section?:string;q?:P
  const category=['A','B','C'].includes(q.category??'')?q.category:''
  const visible=events.filter(e=>(!category||e.category===category)&&e.name.toLowerCase().includes(name.toLowerCase())&&(section!=='registrations'||entries.some(r=>r.event_id===e.id)))
  return <><h2>{section==='register'?'Event registration':'My registrations'}</h2><nav className="module-nav">{['','A','B','C'].map(c=><Link key={c} href={'?category='+c+'&q='+encodeURIComponent(name)} aria-current={c===category?'page':undefined}>{c?'Category '+c:'All events'}</Link>)}</nav><form className="admin-filters"><input type="hidden" name="category" value={category}/><label>Search events<input type="search" name="q" defaultValue={name}/></label><button>Filter</button></form>
- <div className="cards">{visible.map(e=>{const state=teamState(d,e,team);return <article className="panel" key={e.id}><h3>{e.name}</h3><p className="lineup-status">{state.status}</p><p>Category {e.category} · {e.kind==='team'?'Group':'Individual'}</p><progress aria-label="Participant slots filled" max={state.capacity||1} value={state.members.length}/><p>{state.members.length} of {state.capacity} slots filled</p><Link prefetch={false} href={'/staff/'+section+'?event='+e.id}>{state.status==='Registration Closed'?'View participants':'Manage participants'}</Link></article>})}</div>{!visible.length&&<p>No matching events.</p>}</>
+ <div className="cards">{visible.map(e=>{
+   const eff=getEffectiveRegistrationStatus(d,e);
+   const state=teamState(d,e,team);
+   return <article className="panel" key={e.id}>
+     <h3>{e.name}</h3>
+     <p className="lineup-status">{eff.isOpen?state.status:(eff.blockingReason==='individual'?'Registration Closed':'Registration Blocked')}</p>
+     {!eff.isOpen&&<p style={{fontSize:'0.8rem',color:'#991b1b',margin:'2px 0 6px'}}>{eff.teamNotice||'Registration is closed for this event.'}</p>}
+     <p>Category {e.category} · {e.kind==='team'?'Group':'Individual'}</p>
+     <progress aria-label="Participant slots filled" max={state.capacity||1} value={state.members.length}/>
+     <p>{state.members.length} of {state.capacity} slots filled</p>
+     <Link prefetch={false} href={'/staff/'+section+'?event='+e.id}>{!eff.isOpen?'View participants':'Manage participants'}</Link>
+   </article>
+ })}</div>{!visible.length&&<p>No matching events.</p>}</>
  }
  let body
  try{body=await content()}catch(error){
