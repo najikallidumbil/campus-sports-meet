@@ -13,4 +13,3 @@ export default async function Championship({view,team='',category=''}:{view:'res
  return <Results key={view+category} view={view} initialTeam={team} initialCategory={category} publishedCount={board.events.length} board={{...board,events,results,students:view==='standings'?board.students:[]}}/>
  }catch{return <p role="alert">Standings are temporarily unavailable.</p>}
 }
-

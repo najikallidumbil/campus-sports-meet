@@ -2,7 +2,7 @@ import 'server-only'
 import {cache} from 'react'
 import {unstable_cache} from 'next/cache'
 import { cookies } from 'next/headers'
-import type { RegistrationControl, RegistrationActivity, OfficialBoard, ResultAction, Dashboard, Entry, Rating, PublicEvent, PublicResult, Rule, Member, Award, Place, SportEvent, Staff, Standing, Student, Team } from './types'
+import type { RegistrationControl, RegistrationActivity, OfficialBoard, ResultAction, Dashboard, Entry, Rating, PublicEvent, PublicResult, Rule, Member, Award, Place, SportEvent, Staff, Standing, Student, Team, IndividualAwardsData } from './types'
 
 const url = process.env.SUPABASE_URL?.replace(/\/$/, '')
 const key = process.env.SUPABASE_PUBLISHABLE_KEY
@@ -55,6 +55,7 @@ async function readBoard():Promise<OfficialBoard & {preview?:boolean}> {
 
 }
 export const scoreboard=unstable_cache(readBoard,['official-board',url??'preview'],{tags:['official-board'],revalidate:30})
+export const publicIndividualAwards=unstable_cache((compact=false)=>service<IndividualAwardsData>('/rest/v1/rpc/individual_awards',undefined,'POST',{compact}),['published-individual-awards',url??'preview'],{tags:['official-board','individual-awards'],revalidate:30})
 export async function dashboard(context?:Awaited<ReturnType<typeof session>>): Promise<Dashboard> {
   const {staff,db} = context??await session()
   const filter = staff.role==='leader' ? '&team_id=eq.'+staff.team_id : ''

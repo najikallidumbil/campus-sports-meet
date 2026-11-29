@@ -54,3 +54,51 @@ Super Admin standings include official, draft-only, projected and comparison mod
 Each student has four Category A places excluding Marathon, three Category B places and unlimited Category C places by default. Super Admin may configure limits and exemptions. Saved group selections reserve participation. Existing over-limit students may withdraw or retain entries.
 
 Individual Champion ranks students by eligible Category A points excluding the catalog Marathon, then combined B/C podium credits of 3/2/1 per student. A unique champion requires finalized relevant results and Super Admin publication. Sprinter and Stamina follow the official 100m and Marathon first places automatically.
+
+## Live Individual Championship Leaderboard & Public Visibility
+
+### Competition Rules & Ranking Priority
+1. Category A Primary Championship Points: 1st Place: 15 pts, 2nd Place: 10 pts, 3rd Place: 5 pts. Marathon is completely excluded from Individual Championship calculations and continues contributing only to team championship points and the Stamina Award.
+2. Category B and C Tie-Breaking Points: When two or more students have equal Category A points, 1st Place: 3 pts, 2nd Place: 2 pts, 3rd Place: 1 pt in Category B and C events. For Category C group events, tie-breaking points are assigned to each registered member. Duplicate points for the same student and event are prevented.
+3. Sorting Priority: 1) Category A points descending; 2) Combined Category B & C tie-breaking points descending. Category A and tie-breaking points are never summed into a single score. Lower Category A points never overtake higher Category A points. Students with identical scores share equal ranks and unresolved ties are flagged.
+
+### Super Admin Leaderboard
+- A dedicated Individual Championship Leaderboard displays all registered students in ranking order.
+- Columns include Rank, Student Profile Photo, Student Name, Chest Number (if available), Team Name, Category A Points, Category B Points, Category C Points, Combined Tie-Breaking Points, 1st/2nd/3rd Place counts, and View Details.
+- Top three students are highlighted with refined gold, silver, and bronze accents.
+- Features include student name search, chest number search, team filter, pagination, event breakdown, and detailed modal/drawer for each student's contributing events.
+- Modes: "All Results" (internal, includes draft results and pending corrections) and "Published Results Only" (official, published results only).
+
+### Public Individual Championship (Top Three Only) & Visibility Control
+- A live top-three section on the public homepage immediately below Overall Team Championship and on the public Awards page shows only current 1st, 2nd, and 3rd-ranked students based on published results.
+- If fewer than 3 students have eligible Category A points, display only available ranked students. If none have eligible points, show a pending state without artificial leaders.
+- A persistent Super Admin ON/OFF toggle controls public visibility. When OFF, public individual leaderboard UI and API access are completely hidden while internal calculations and Super Admin views continue uninterrupted. Default is OFF for fresh setups.
+- Live leaderboard standings are ongoing and independent of the final Individual Champion announcement, Sprinter Award, and Stamina Award.
+
+## Official Schedule Management & Automatic Live Programme Tracking
+
+### Meet Period & Official Schedule
+- Championship: WCSU CAMPUS SPORTS MEET 2026.
+- Official Dates: 28 November 2026 to 13 December 2026.
+- Timezone: Asia/Kolkata (Indian Standard Time - IST).
+- Official 22 Schedule Entries spanning Sports Competitions, General Programmes, and Deadlines.
+- Official instruction: "WCSU SPORTS COMMITTEE • All participants are requested to report on time."
+
+### Schedule Entry Types
+1. **Sports Competition:** Track and field events, field games, racket sports, mind games, and combined sessions (e.g., Chess, Plank, Badminton, Push-up, Long Jump, High Jump, Volleyball, Marathon, Cricket & Stump Throw, Swimming, Triple Jump, Football & Penalty Shootout, Athletics).
+2. **General Programme:** Official non-scored ceremonies and gatherings (Team Sitting, Team Gathering, Logo Reveal, Jersey Revealing).
+3. **Deadline:** Administrative cutoffs with dedicated countdowns (Entry Form Submission Deadline, Replacement Deadline, Athletics Entry Form Deadline). Deadlines never render as live sports competitions and never automatically lock registrations without explicit administrative configuration.
+
+### Status Engine & Time Transitions
+- Automatic time-based transitions: `Upcoming`, `Scheduled Today (Time TBA)`, `Live Now`, `Scheduled Ended`, `Awaiting Completion Confirmation`, `Completed`, `Delayed`, `Postponed`, `Cancelled`, `Result Published`.
+- Multi-event sessions (e.g., Swimming, Cricket & Stump Throw, Football & Penalty Shootout) allow linking to multiple catalog events. A session only marks Result Published when all linked events are published.
+- Simultaneous live events run concurrently (e.g. Chess & Plank on 1 Dec 9:00 PM; Jersey Revealing, Push-up, Long Jump on 7 Dec 4:30 PM).
+- End of Day Fallback: If an ending time is unspecified, the programme remains live until manually ended or automatically transitions at the end of the local calendar day (23:59:59 IST) to `Awaiting Completion Confirmation` to prevent lingering live states.
+- Manual status overrides take precedence: Start Now, Delayed, Resume, Extend Duration, End Live, Completed, Postpone, Cancel, Restore Automatic.
+
+### Access Control & Visibility
+- Super Admin possesses full CRUD, draft/published versioning, manual status overrides, and visibility management.
+- Team Managers receive read-only access to published schedule entries with a "My Team Events" registration filter.
+- Draw Admin receives read-only access to published schedule entries linked to fixtures.
+- Public homepage presents "Live Now", "Coming Up Next", and "Important Deadlines" with persistent ON/OFF visibility controls in `meet_settings`. When OFF, DOM nodes and API exposure are completely eliminated.
+- Dedicated public `/schedule` page provides chronological date grouping, category/type filters, search, and links to published results and fixtures.

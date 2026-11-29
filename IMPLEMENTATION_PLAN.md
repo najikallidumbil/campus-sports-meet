@@ -17,3 +17,46 @@ The local starter is approved. Its scope and setup are documented in README.md. 
 For every private operation exercise the owning leader, both other leaders, admin, anonymous visitor and revoked session. Include inserts, nested reads, joins, attempted team reassignment, bulk imports if approved, exports, stale requests and caches. Check that rejected actions produce no partial records. Test public visibility before publication, after correction and after withdrawal. Validate keyboard navigation, readable focus, timezone display and empty schedules.
 
 Release against backward-compatible schema changes first. Rehearse application rollback separately from restoring data; a database restore after meet activity requires a reconciliation plan for intervening results. Use a staged cutover with an operator able to pause writes and preserve the audit trail.
+
+## Live Individual Championship Leaderboard Implementation Sequence
+
+1. **Schema & Migration:** Add `chest_number` to `students`, visibility settings to `sports_honours.announcement` and `meet_settings`. Update `sports_honours.calculate` to return all registered students for Super Admin with detailed tie-break and medal tallies. Update `individual_awards` RPC and `champion_command` visibility toggling with audit logging.
+2. **Server & APIs:** Add `/api/admin/leaderboard/individual` for Super Admin with internal/official modes and CSV export. Update `app/api/manage/route.ts` to handle visibility toggles and comprehensive cache invalidation for `individual-awards`. Expose public leaderboard endpoint or helper that verifies public visibility.
+3. **Super Admin UI:** Build dedicated `/admin/individual-awards/leaderboard` page with gold/silver/bronze highlights, name/chest search, team filter, pagination, event breakdown, and full student details modal/drawer. Add visibility management section with status, published contributing count, last updated time, and top-three preview.
+4. **Public UI:** Build live top-three section on homepage and public awards page with podium layout (2nd left, 1st center, 3rd right), responsive mobile layout, official Wafy brand design, and strict empty/partial states. Completely remove section when visibility is OFF.
+5. **Verification & Delivery:** Validate all 21 test scenarios with automated tests, ensure `npm test` passes, verify production build with `npm run build`, and capture desktop and mobile screenshots.
+
+## Schedule Management & Live Programme Tracking Implementation Plan
+
+1. **Database Migration & Official Schedule Import Seed:**
+   - Create `supabase/migrations/2026112904_schedule_management.sql`.
+   - Create tables `schedule_entries`, `schedule_entry_events`, `schedule_audit`, and add visibility columns to `meet_settings`.
+   - Implement `schedule_command(action, payload)` and `get_schedule(is_admin, filter_team)` RPCs.
+   - Seed all 22 official schedule entries idempotently with timestamps in Asia/Kolkata timezone.
+2. **Core Data Services & Types:**
+   - Define TypeScript interfaces in `lib/schedule-types.ts` / `lib/types.ts`.
+   - Implement schedule helper functions and cache tags (`schedule`, `public-schedule`) in `lib/schedule.ts`.
+   - Add status calculation engine with timezones, status transitions, manual overrides, and calendar-day fallback.
+3. **API Routes & Permissions:**
+   - Create `/api/admin/schedule` for Super Admin operations (CRUD, import, publish, manual status overrides, draft preview).
+   - Create `/api/schedule` for public and role-based consumers with visibility checks and caching.
+   - Update `app/api/manage/route.ts` to support schedule setting toggles and invalidations.
+4. **Super Admin Schedule Management Page:**
+   - Build `/admin/schedule` with clean multi-view navigation: Schedule Overview, All Programmes, Today's Schedule, Live Programmes, Upcoming Programmes, Deadlines, Completed, Drafts, Settings.
+   - Build Add/Edit Schedule Entry modal/form with validation, multiple event linkers, duration, and status overrides.
+   - Add Schedule Overview widget to Super Admin Dashboard (`app/admin/overview.tsx`).
+5. **Public Homepage & Navigation:**
+   - Create `app/homepage-schedule.tsx` containing:
+     - "Live Now" broadcast-style section with red pulse, angular brand art, and simultaneous live event display.
+     - "Coming Up Next" section with live countdown.
+     - "Important Deadlines" section with live countdown.
+   - Add `/schedule` to public navigation in `app/masthead.tsx`.
+   - Implement `/schedule` page (`app/schedule/page.tsx`) with date groups, filters, search, and links to results/fixtures.
+6. **Portal Integrations:**
+   - Add Schedule tab to Team Manager portal (`app/staff/team-portal.tsx`) with "My Team Events" filter.
+   - Add Schedule tab to Draw Admin portal (`app/draw/portal.tsx`).
+7. **Testing & Visual Review:**
+   - Write comprehensive test suite `tests/schedule.test.mjs` verifying all 30 mandatory scenarios.
+   - Run full test suite (`npm test`) and typecheck (`npm run typecheck`).
+   - Run production build (`npm run build`).
+   - Launch application and capture desktop & mobile screenshots across all views.

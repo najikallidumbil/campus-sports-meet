@@ -36,7 +36,7 @@ const gateway=http.createServer((req,res)=>{
      const options=JSON.parse(raw)
      if((options.internal||options.management)&&user!=='admin')return send({},403)
      const runner={student_id:studentId,rank:1,name:'Test athlete',team_id:1,team:'Team 1',a:15,b:3,c:0,details:[{event:'100m Race',category:'A',place:1,points:15}]}
-     send({champion:null,sprinter:empty?null:runner,stamina:null,rows:empty?[]:[runner],...(options.management?{candidate:runner,unfinished:1,corrections:0,sources:{}}:{})})
+     send({champion:null,sprinter:empty?null:runner,stamina:null,public_leaderboard:true,top_three:empty?[]:[runner],rows:empty?[]:[runner],...(options.management?{candidate:runner,unfinished:1,corrections:0,sources:{}}:{})})
    });return
  }
  if(url.pathname.endsWith('/rpc/participation_snapshot'))return send({limits:{A:4,B:3,C:null},events:[event],members:{}})

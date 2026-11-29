@@ -14,6 +14,38 @@ A sports-only preview points to sports staging, and production points to a separ
 
 The staff workspace embeds event registration, admin configuration and result management. The existing management route verifies the Supabase session, checks role and invokes meet_command with the caller's token. Published awards feed both the existing standings and the public result projections. The signed-out scoreboard refreshes visible pages every 30 seconds. Result versions guard against stale podium edits and scoring-rule changes.
 
+## Individual Championship Leaderboard Architecture
+
+The Individual Championship Leaderboard provides real-time ranking calculations with strict Super Admin visibility control.
+
+1. **Dual Viewing Modes:** The calculation engine supports `projected=true` (internal mode: incorporates latest uncommitted drafts and corrections for admin preview) and `projected=false` (official mode: restricted to published awards).
+2. **Access & Boundary Defense:**
+   - Database layer: `individual_awards()` and `public_individual_leaderboard()` RPCs enforce that draft rankings and management data require `sports_admin()`. Unauthenticated callers receive only officially published top-three entries when `public_leaderboard` visibility is enabled, or an empty set when disabled.
+   - API layer: `/api/admin/leaderboard/individual` requires an active Super Admin session. Public endpoints verify visibility in the database before returning data, and cache tags (`individual-awards`, `official-board`) are invalidated atomically on result mutations and visibility toggles.
+   - Frontend layer: When visibility is OFF, the public individual championship section is completely removed from the DOM (no empty shells or placeholder gaps).
+3. **Auditability & Persistence:** Public visibility state is stored in `sports_honours.announcement` and `meet_settings` across deployments and server restarts. Every visibility change is logged to `sports_honours.history`.
+4. **Decoupled Honours:** Live leaderboard standings are calculated continuously and dynamically from published event results without altering or bypassing the explicit, audited publication workflow for the final Individual Champion, Sprinter, or Stamina awards.
+
+## Schedule Management and Realtime Programme Tracking Architecture
+
+1. **Dual-Layer Versioning:**
+   - Schedule entries store published state directly on `schedule_entries`.
+   - Editing an already-published entry supports private draft changes without altering public representations until explicitly published.
+   - Unpublishing instantly isolates the entry from public and role-scoped read projections.
+2. **Synchronized Time Engine & Client Ticking:**
+   - Time calculations occur relative to `Asia/Kolkata` (IST).
+   - Server returns the verified server timestamp alongside schedule payloads.
+   - Client applications calculate status offsets and countdowns using a single global shared interval timer rather than separate per-card timers.
+   - Browser visibility change listeners (`document.onvisibilitychange`) immediately recalculate statuses upon tab focus restoration to prevent stale status drifts without hammering backend APIs.
+3. **Multi-Event Mapping & Session Grouping:**
+   - Combined sessions (e.g. Swimming, Cricket & Stump Throw, Athletics) map through `schedule_entry_events` to one or more catalog sports events.
+   - Schedule entries preserve original official titles even when sub-events (Cricket, Penalty Shootout) are flagged as uncatalogued exhibition or recreational components.
+4. **Role Isolation & Visibility Defense:**
+   - RLS strictly isolates draft entries to Super Admin (`sports_admin()`).
+   - Team Managers receive filtered views (`My Team Events` based on `entries` belonging to `staff.team_id`) strictly over published entries.
+   - Draw Admins access published entries to cross-link fixtures without modification permissions.
+   - Public visibility controls in `meet_settings` gate `/api/schedule` and homepage widgets (`Live Now`, `Coming Up Next`, `Important Deadlines`). When toggled OFF, endpoints return HTTP 404 or empty sets, preventing data leakage through direct URL inspection.
+
 ## Arts Fest repository map
 
 The reference uses Next.js App Router route groups for login and the dashboard. Admin and captain pages share a dashboard layout; judges, timers and public schedules have separate entry points. The API tree divides admin publishing and judge management, judge evaluations and public results/schedule. Shared clients and utilities live in lib, database types in types and incremental SQL in supabase/migrations. The root also contains static assets, scratch inspection scripts, TypeScript, ESLint, Tailwind and an npm lockfile. [Reference repository](https://github.com/mohdshuhaib/wafycampusfest)

@@ -1,18 +1,22 @@
 import Link from 'next/link'
-import {scoreboard} from '@/lib/sports'
+import {scoreboard, publicIndividualAwards} from '@/lib/sports'
 import type {OfficialBoard} from '@/lib/types'
 import {Clubs,meetCounts,MatchHighlight} from './championship-sections'
 import Podium from './podium'
+import PublicIndividualChampionship from './live-individual-championship'
 import ResultCard from './result-card'
 import AwardSection from './awards/section'
 import MeetHero from './meet-hero'
 import {PublishedRefresh} from './auto-refresh'
+import {getSchedule} from '@/lib/schedule-server'
+import HomepageSchedule from './homepage-schedule'
 
 export const dynamic='force-dynamic'
 
 export default async function Home(){
- const [board,counts]=await Promise.all([
-   scoreboard().catch(()=>null),meetCounts().catch(()=>null)
+ const [board,counts,awards,scheduleData]=await Promise.all([
+   scoreboard().catch(()=>null),meetCounts().catch(()=>null),publicIndividualAwards(false).catch(()=>null),
+   getSchedule(false).catch(()=>null)
  ])
  return <div className="meet-home">
    <MeetHero/>
@@ -21,8 +25,18 @@ export default async function Home(){
      [board.teams.length,'Teams'],[counts?.students??'—','Registered students'],
      [board.totalEvents,'Events'],[board.events.length,'Published results']
    ].map(([value,label])=><div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>}
+   {scheduleData?.visible && <HomepageSchedule initialData={scheduleData}/>}
    <div className="championship home-coverage">
      {board?<Podium board={board}/>:<p className="empty-state" role="alert">Standings are temporarily unavailable.</p>}
+     {awards?.public_leaderboard && (
+       <PublicIndividualChampionship
+         visible={awards.public_leaderboard}
+         topThree={awards.top_three ?? awards.rows}
+         publishedCount={awards.published_contributing ?? 0}
+         updatedAt={awards.leaderboard_updated_at}
+         cutoffTied={awards.cutoff_tied}
+       />
+     )}
      <AwardSection compact/>
      <div className="programme-news">
        {board&&<LatestResults board={board}/>}

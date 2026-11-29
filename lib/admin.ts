@@ -1,7 +1,7 @@
 import 'server-only'
 import {cache} from 'react'
 import {session,SportsError} from './sports'
-import type {Standing,Category} from './types'
+import type {Standing,Category,IndividualAwardsData} from './types'
 export const requireAdmin=cache(async()=>{
  const context=await session()
  if(context.staff.role!=='admin')throw new SportsError(403,'Super Admin access required.')
@@ -34,3 +34,7 @@ export function comparison(b:PrivateBoard){return b.projected.map(p=>{
  const official=b.official.find(t=>t.id===p.id)!,draft=b.draft.find(t=>t.id===p.id)!
  return {team:p.name,official:official.points,draft:draft.points,correction:p.correction_delta,projected:p.points,official_rank:official.overall_rank,projected_rank:p.overall_rank,rank_change:official.overall_rank-p.overall_rank}
 })}
+export async function individualBoard(internal = false){
+ const {db}=await requireAdmin()
+ return db<IndividualAwardsData>('rpc/individual_awards','POST',{internal,management:true})
+}

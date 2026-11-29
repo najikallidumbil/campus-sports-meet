@@ -16,8 +16,10 @@ import Results from '../results'
 import FixtureBrowser from '../fixtures/browser'
 import TeamEditor from './team-editor'
 import StaffLogin from './workspace'
+import {getSchedule} from '@/lib/schedule-server'
+import ScheduleView from '../schedule/schedule-view'
 import type {Params} from '@/lib/admin-data'
-const items=[['','Dashboard'],['team','My Team'],['students','Students'],['register','Event Registration'],['registrations','My Registrations'],['fixtures','Draws & Fixtures'],['results','Published Results'],['leaderboard','Overall Leaderboard'],['awards','Individual Awards'],['profile','Profile and Settings']]
+const items=[['','Dashboard'],['team','My Team'],['students','Students'],['register','Event Registration'],['registrations','My Registrations'],['schedule','Published Schedule'],['fixtures','Draws & Fixtures'],['results','Published Results'],['leaderboard','Overall Leaderboard'],['awards','Individual Awards'],['profile','Profile and Settings']]
 export default async function TeamPortal({section='',q={}}:{section?:string;q?:Params}){
  if(!items.some(([slug])=>slug===section))notFound()
  const ctx=await session().catch(e=>{if(e instanceof SportsError&&e.status===401)return null;
@@ -39,6 +41,10 @@ export default async function TeamPortal({section='',q={}}:{section?:string;q?:P
  }
  async function content(){
  if(section==="awards")return <AwardSection q={q} team={team}/>
+ if(section==='schedule'){
+   const data=await getSchedule(false,team)
+   return <ScheduleView initialData={data} teamScope={team}/>
+ }
  if(section===''||section==='team'){
  const [summary,board]=await Promise.all([optionalSchema(db<Summary|null>('rpc/team_overview','POST',{}),null),scoreboard().catch(()=>null)])
  const identity=board?.teams.find(t=>t.id===team)

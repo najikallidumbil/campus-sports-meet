@@ -17,7 +17,31 @@ export function POST(req: NextRequest) {
       throw new SportsError(400,'Enter a name of 1–80 characters.')
     if (b.action.startsWith('champion_')){
       if(!admin)throw new SportsError(403,'Super Admin required.')
-      await db('rpc/champion_command','POST',{action:b.action.slice(9),expected:b.expected??''})
+      const sub = b.action.slice(9)
+      const expected = b.expected ?? (b.visible != null ? (b.visible ? 'true' : 'false') : '')
+      await db('rpc/champion_command','POST',{action:sub,expected})
+      revalidateTag('official-board',{expire:0})
+      revalidateTag('individual-awards',{expire:0})
+      return {}
+    }
+    if (b.action.startsWith('schedule_')){
+      if(!admin)throw new SportsError(403,'Super Admin required.')
+      const sub = b.action.slice(9)
+      let payload: Record<string, any> = {}
+      if (b.payload) {
+        try { payload = JSON.parse(b.payload) } catch { payload = {} }
+      }
+      if (sub === 'visibility') {
+        payload = {
+          show_schedule_live: b.show_schedule_live === 'true' || b.show_schedule_live === '1',
+          show_schedule_next: b.show_schedule_next === 'true' || b.show_schedule_next === '1',
+          show_schedule_deadlines: b.show_schedule_deadlines === 'true' || b.show_schedule_deadlines === '1',
+          show_public_schedule: b.show_public_schedule === 'true' || b.show_public_schedule === '1'
+        }
+      }
+      await db('rpc/schedule_command','POST',{action:sub,payload})
+      revalidateTag('schedule',{expire:0})
+      revalidateTag('public-schedule',{expire:0})
       revalidateTag('official-board',{expire:0})
       return {}
     }
@@ -38,10 +62,14 @@ export function POST(req: NextRequest) {
       }
       await db('rpc/meet_command','POST',{command:b.action,payload:{...b,items,team_id,members,winners,previous:(b.previous||'').split(',').filter(Boolean)}})
     }
-    if(['entry','withdraw','group_draft','lineup'].includes(b.action)) revalidateTag('individual-awards',{expire:0})
+    if(['entry','withdraw','group_draft','lineup','publish','publish_batch','unpublish','delete_result','draft','student','delete_student'].includes(b.action)) revalidateTag('individual-awards',{expire:0})
     if(['student','delete_student','event','delete_event'].includes(b.action)) revalidateTag('meet-counts',{expire:0})
     if(['rename','event','delete_event','publish','publish_batch','unpublish','delete_result','delete_student'].includes(b.action))
       revalidateTag('official-board',{expire:0})
+    if(['publish','publish_batch','unpublish','delete_result','event','delete_event'].includes(b.action)){
+      revalidateTag('schedule',{expire:0})
+      revalidateTag('public-schedule',{expire:0})
+    }
     if(['rename','event','delete_event','entry','lineup','group_draft','withdraw','delete_student'].includes(b.action))
       revalidateTag('published-fixtures',{expire:0})
     return {}

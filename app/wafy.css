@@ -71,3 +71,1980 @@ body {color:var(--forest);background:var(--stone);font-family:Inter,"Segoe UI",A
 .award-stage{display:grid;grid-template-columns:1.35fr 1fr 1fr;background:var(--forest);color:var(--stone)}
 .award-banner{padding:clamp(16px,2vw,32px);border-bottom:4px solid var(--teal);min-width:0;overflow-wrap:anywhere;background:repeating-linear-gradient(120deg,transparent 0 11px,#ffffff12 11px 12px) right top/24% 100% no-repeat}.award-banner:first-child{border-color:#c8aa63}.award-banner+article{border-left:1px solid #497366}.award-banner svg{width:32px;display:block;color:#dec78b;margin-bottom:12px}.award-banner h3{font:800 clamp(22px,3vw,40px)/1 var(--display);text-transform:uppercase;margin:8px 0 14px}.award-banner>strong,.award-banner>span{display:block}.award-banner>.portrait{height:88px;width:78px;border-radius:0}.award-banner:first-child>.portrait{height:112px;width:92px}.award-banner span .portrait{height:22px;width:22px}.award-row{padding:12px 0;border-bottom:1px solid var(--line)}.award-row summary{cursor:pointer}.individual-awards .admin-filters{flex-wrap:wrap}
 @media(max-width:680px){.award-stage{grid-template-columns:repeat(2,minmax(0,1fr))}.award-banner:first-child{grid-column:1/-1}.award-banner svg{float:right;width:22px}.award-banner small{letter-spacing:.05em}}
+
+/* Live Individual Championship Leaderboard */
+.live-individual-championship {
+  background: var(--forest);
+  color: var(--stone);
+  padding: clamp(20px, 3.5vw, 44px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-top: 5px solid var(--teal);
+  margin-top: 8px;
+}
+.live-individual-championship::before {
+  content: "";
+  position: absolute;
+  right: -5%;
+  top: -40px;
+  width: 40%;
+  height: 220px;
+  transform: skewX(-30deg);
+  background: repeating-linear-gradient(120deg, transparent 0 13px, rgba(255,255,255,0.06) 13px 14px);
+  z-index: -1;
+}
+.championship-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid rgba(255,255,255,0.15);
+  padding-bottom: 18px;
+  margin-bottom: 24px;
+}
+.header-titles .badge-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0, 184, 132, 0.2);
+  color: var(--teal);
+  border: 1px solid var(--teal);
+  font: 700 11px/1 var(--display);
+  letter-spacing: 0.12em;
+  padding: 4px 8px;
+  text-transform: uppercase;
+}
+.live-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--teal);
+  border-radius: 50%;
+  display: inline-block;
+  box-shadow: 0 0 8px var(--teal);
+}
+.discipline-tag {
+  letter-spacing: 0.14em;
+  color: #a8e2cb;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+.header-titles h2 {
+  font: 900 clamp(28px, 4.2vw, 56px)/0.96 var(--display);
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+  margin: 4px 0 6px;
+  color: var(--stone);
+}
+.header-titles .subtitle {
+  margin: 0;
+  font-size: clamp(13px, 1.4vw, 15px);
+  color: #cde4db;
+}
+.header-meta .progress-note {
+  text-align: right;
+  display: grid;
+  gap: 3px;
+  font-size: 0.85rem;
+}
+.header-meta .progress-note span {
+  font-weight: 700;
+  color: var(--teal);
+}
+.header-meta .progress-note small {
+  color: #9cbdb1;
+  font-size: 0.76rem;
+}
+.championship-tie-notice {
+  background: rgba(212, 175, 55, 0.18);
+  border: 1px solid #d4af37;
+  color: #fae19c;
+  padding: 10px 16px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.88rem;
+}
+.championship-pending-card {
+  padding: 36px 20px;
+  text-align: center;
+  background: rgba(255,255,255,0.04);
+  border: 1px dashed rgba(255,255,255,0.2);
+  margin: 16px 0;
+}
+.pending-graphic svg {
+  width: 48px;
+  height: 48px;
+  color: var(--teal);
+  margin-bottom: 12px;
+}
+.championship-pending-card h3 {
+  font: 800 clamp(22px, 3vw, 36px)/1 var(--display);
+  text-transform: uppercase;
+  margin: 0 0 8px;
+  color: var(--stone);
+}
+.championship-pending-card p {
+  max-width: 520px;
+  margin: 0 auto 8px;
+  color: #c2ddd2;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.championship-pending-card small {
+  color: #8fb9a8;
+  font-size: 0.8rem;
+}
+
+/* Podium Grid Composition */
+.championship-podium-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 24px);
+  align-items: end;
+  margin-top: 14px;
+}
+.championship-podium-grid.count-1 {
+  grid-template-columns: minmax(0, 480px);
+  justify-content: center;
+}
+.championship-podium-grid.count-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Podium Cards */
+.championship-podium-card {
+  background: #0f4637;
+  border-top: 5px solid var(--card-accent, #6b8b7e);
+  padding: clamp(16px, 2.2vw, 28px);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.championship-podium-card.medal-gold {
+  --card-accent: #D4AF37;
+  background: linear-gradient(180deg, #165342 0%, #0d3d30 100%);
+  padding-block: clamp(24px, 3.2vw, 38px);
+}
+.championship-podium-card.medal-silver {
+  --card-accent: #C0C0C0;
+}
+.championship-podium-card.medal-bronze {
+  --card-accent: #CD7F32;
+}
+.card-shimmer {
+  position: absolute;
+  right: -20px;
+  top: 0;
+  width: 60px;
+  height: 100%;
+  transform: skewX(-30deg);
+  background: repeating-linear-gradient(120deg, transparent 0 8px, rgba(255,255,255,0.03) 8px 9px);
+  pointer-events: none;
+}
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.rank-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 4px 10px;
+  font-family: var(--display);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.badge-gold {
+  background: #D4AF37;
+  color: #0B3B2E;
+}
+.badge-silver {
+  background: #C0C0C0;
+  color: #0B3B2E;
+}
+.badge-bronze {
+  background: #CD7F32;
+  color: #fff;
+}
+.rank-badge .rank-num {
+  font-size: clamp(22px, 2.8vw, 34px);
+  line-height: 1;
+}
+.rank-badge .rank-suffix {
+  font-size: 13px;
+  letter-spacing: 0.05em;
+}
+.medal-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: #c7ded5;
+}
+.medal-summary .podium-disc {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.podium-disc.disc-0 { background: #D4AF37; }
+.podium-disc.disc-1 { background: #C0C0C0; }
+.podium-disc.disc-2 { background: #CD7F32; }
+
+/* Athlete Profile */
+.athlete-profile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.portrait-container {
+  position: relative;
+  flex: none;
+}
+.portrait-container .athlete-avatar {
+  width: clamp(52px, 5.2vw, 84px);
+  height: clamp(52px, 5.2vw, 84px);
+  border-radius: 0;
+  background: #254d40;
+  border-bottom: 4px solid var(--team-accent);
+}
+.championship-podium-card.medal-gold .portrait-container .athlete-avatar {
+  width: clamp(64px, 6.4vw, 96px);
+  height: clamp(64px, 6.4vw, 96px);
+}
+.team-corner-logo {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+}
+.team-corner-logo .portrait {
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--forest);
+}
+.athlete-text {
+  min-width: 0;
+}
+.athlete-name {
+  font: 800 clamp(18px, 2.2vw, 30px)/1.08 var(--display);
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  margin: 0 0 4px;
+  color: var(--stone);
+  overflow-wrap: anywhere;
+}
+.team-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: #b7d6cb;
+}
+.chest-badge {
+  background: rgba(0,0,0,0.25);
+  padding: 1px 5px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #e4f4ed;
+}
+
+/* Points Display */
+.points-display {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  background: rgba(0,0,0,0.18);
+  padding: 12px 14px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+.cat-a-block .points-label {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #9abfb1;
+  margin-bottom: 2px;
+}
+.points-value {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.points-value strong {
+  font: 900 clamp(36px, 4.4vw, 62px)/0.9 var(--display);
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  color: var(--stone);
+}
+.championship-podium-card.medal-gold .points-value strong {
+  color: #f7df94;
+}
+.points-value span {
+  font: 700 12px/1 Arial, sans-serif;
+  letter-spacing: 0.08em;
+  color: #a3c4b7;
+}
+.tiebreak-block {
+  text-align: right;
+}
+.tiebreak-label {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #00B884;
+}
+.tiebreak-value {
+  font: 800 clamp(18px, 2.2vw, 28px)/1 var(--display);
+  color: var(--teal);
+  letter-spacing: -0.03em;
+}
+.tiebreak-split {
+  display: block;
+  font-size: 10px;
+  color: #8fb5a6;
+}
+
+/* Card Footer */
+.card-footer {
+  border-top: 1px solid rgba(255,255,255,0.08);
+  padding-top: 8px;
+  font-size: 0.78rem;
+  color: #9cbdb1;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.championship-podium-card.medal-gold .standing-status {
+  color: #f2cf82;
+  font-weight: 700;
+}
+.championship-footer-note {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255,255,255,0.1);
+  font-size: 0.78rem;
+  color: #8dafa1;
+  line-height: 1.5;
+}
+
+/* Mobile & Tablet Responsiveness */
+@media(max-width: 860px) {
+  .championship-podium-grid {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .championship-podium-card {
+    order: var(--podium-order, 1);
+  }
+  .championship-podium-card.medal-gold {
+    order: 1;
+    padding-block: 20px;
+  }
+  .championship-podium-card.medal-silver {
+    order: 2;
+  }
+  .championship-podium-card.medal-bronze {
+    order: 3;
+  }
+  .header-meta .progress-note {
+    text-align: left;
+  }
+}
+
+/* ==========================================================================
+   SCHEDULE MANAGEMENT, PUBLIC SCHEDULE & LIVE PROGRAMME TRACKING
+   WCSU Campus Sports Meet 2026 Brand Language
+   ========================================================================== */
+
+/* --- Homepage Schedule Widgets --- */
+.homepage-schedule-container {
+  margin-block: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Live Now Broadcast Section */
+.live-now-section {
+  background: linear-gradient(135deg, #07251D 0%, #0B3B2E 100%);
+  border: 1px solid rgba(0, 184, 132, 0.35);
+  border-left: 5px solid #EF4444;
+  border-radius: 8px;
+  padding: 24px 28px;
+  box-shadow: 0 12px 32px rgba(7, 37, 29, 0.35);
+  position: relative;
+  overflow: hidden;
+}
+
+.live-now-section::after {
+  content: '';
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 140px;
+  height: 140px;
+  background: repeating-linear-gradient(
+    60deg,
+    rgba(0, 184, 132, 0.06),
+    rgba(0, 184, 132, 0.06) 8px,
+    transparent 8px,
+    transparent 16px
+  );
+  pointer-events: none;
+}
+
+.live-now-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  border-bottom: 1px solid rgba(244, 245, 242, 0.12);
+  padding-bottom: 14px;
+}
+
+.live-badge-wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(239, 68, 68, 0.18);
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.live-pulse-dot {
+  width: 10px;
+  height: 10px;
+  background-color: #EF4444;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #EF4444;
+  animation: live-pulse 1.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes live-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+
+.live-badge-text {
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #EF4444;
+}
+
+.live-section-title {
+  margin: 0;
+  color: #F4F5F2;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  flex: 1;
+}
+
+.live-view-all-link {
+  color: #00B884;
+  font-weight: 600;
+  font-size: 0.88rem;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.live-view-all-link:hover {
+  color: #34D399;
+  text-decoration: underline;
+}
+
+.live-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
+}
+
+.live-programme-card {
+  background: rgba(11, 59, 46, 0.7);
+  border: 1px solid rgba(244, 245, 242, 0.15);
+  border-radius: 6px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.live-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.live-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #EF4444;
+  letter-spacing: 0.06em;
+}
+
+.live-indicator .live-dot {
+  width: 7px;
+  height: 7px;
+  background-color: #EF4444;
+  border-radius: 50%;
+  animation: live-pulse 1.4s infinite;
+}
+
+.manual-flag {
+  background: rgba(0, 184, 132, 0.2);
+  color: #00B884;
+  font-size: 0.68rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.live-type-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: rgba(244, 245, 242, 0.6);
+  letter-spacing: 0.08em;
+}
+
+.live-card-title {
+  margin: 0 0 10px 0;
+  font-size: 1.28rem;
+  font-weight: 800;
+  color: #F4F5F2;
+  letter-spacing: -0.01em;
+}
+
+.live-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.85rem;
+  color: rgba(244, 245, 242, 0.85);
+}
+
+.live-card-meta .meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.meta-badge {
+  background: rgba(244, 245, 242, 0.12);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.live-event-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.category-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 184, 132, 0.2);
+  color: #00B884;
+  border: 1px solid rgba(0, 184, 132, 0.4);
+}
+
+.live-card-footer {
+  border-top: 1px solid rgba(244, 245, 242, 0.1);
+  padding-top: 12px;
+}
+
+.live-action-link {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #00B884;
+  text-decoration: none;
+}
+
+.live-action-link:hover {
+  text-decoration: underline;
+}
+
+/* Coming Up Next & Deadlines Row */
+.schedule-upcoming-row {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 20px;
+}
+
+.upcoming-programmes-pane,
+.deadlines-pane {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+
+.upcoming-programmes-pane.full-width,
+.deadlines-pane.full-width {
+  grid-column: 1 / -1;
+}
+
+.pane-header {
+  margin-bottom: 16px;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  border-bottom: 2px solid #F1F5F9;
+  padding-bottom: 10px;
+}
+
+.pane-tag {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #00B884;
+}
+
+.pane-tag.deadline-tag {
+  color: #D97706;
+}
+
+.pane-header h4 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #0B3B2E;
+}
+
+.upcoming-cards-list,
+.deadlines-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.upcoming-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 6px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-left: 4px solid #00B884;
+}
+
+.upcoming-card.is-nearest {
+  background: #F0FDF4;
+  border-color: #86EFAC;
+  border-left: 4px solid #00B884;
+}
+
+.upcoming-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.upcoming-date {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #64748B;
+  text-transform: uppercase;
+}
+
+.upcoming-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0B3B2E;
+}
+
+.upcoming-sub {
+  font-size: 0.82rem;
+  color: #475569;
+}
+
+.countdown-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  background: #0B3B2E;
+  color: #F4F5F2;
+  padding: 6px 12px;
+  border-radius: 6px;
+}
+
+.countdown-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #00B884;
+  letter-spacing: 0.08em;
+}
+
+.countdown-text {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #FFFFFF;
+}
+
+.tba-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #64748B;
+  background: #E2E8F0;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+/* Deadline Card */
+.deadline-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 6px;
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  border-left: 4px solid #F59E0B;
+}
+
+.deadline-card.is-urgent {
+  background: #FEF2F2;
+  border-color: #FECACA;
+  border-left: 4px solid #EF4444;
+}
+
+.deadline-status-pill {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #B45309;
+  letter-spacing: 0.08em;
+  margin-bottom: 2px;
+}
+
+.deadline-card.is-urgent .deadline-status-pill {
+  color: #DC2626;
+}
+
+.deadline-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.deadline-date-time {
+  font-size: 0.8rem;
+  color: #475569;
+}
+
+.countdown-box.deadline-countdown {
+  background: #1E293B;
+}
+
+.closed-badge {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #64748B;
+  background: #E2E8F0;
+  padding: 6px 10px;
+  border-radius: 4px;
+}
+
+/* --- Dedicated Public Schedule Page --- */
+.public-schedule-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+.schedule-hero {
+  text-align: center;
+  margin-bottom: 32px;
+  padding: 32px 16px;
+  background: linear-gradient(135deg, #07251D 0%, #0B3B2E 100%);
+  border-radius: 8px;
+  color: #F4F5F2;
+  border: 1px solid rgba(0, 184, 132, 0.3);
+}
+
+.schedule-hero-badge {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  background: rgba(0, 184, 132, 0.2);
+  color: #00B884;
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+
+.schedule-hero-title {
+  margin: 0 0 10px 0;
+  font-size: 2.2rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #FFFFFF;
+}
+
+.schedule-hero-sub {
+  margin: 0;
+  font-size: 1rem;
+  color: rgba(244, 245, 242, 0.8);
+}
+
+/* Filter Bar */
+.schedule-filter-bar {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 18px 20px;
+  margin-bottom: 28px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+
+.schedule-tabs-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #E2E8F0;
+  scrollbar-width: thin;
+}
+
+.schedule-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  background: #F1F5F9;
+  border: 1px solid transparent;
+  color: #475569;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.schedule-tab:hover {
+  background: #E2E8F0;
+  color: #0F172A;
+}
+
+.schedule-tab.active {
+  background: #0B3B2E;
+  color: #FFFFFF;
+  border-color: #0B3B2E;
+}
+
+.schedule-tab .pill {
+  background: rgba(0, 184, 132, 0.3);
+  color: #00B884;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.schedule-tab.active .pill {
+  background: #00B884;
+  color: #0B3B2E;
+}
+
+.schedule-secondary-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.search-box input {
+  padding: 8px 14px;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  min-width: 260px;
+}
+
+.category-filter-pills {
+  display: flex;
+  gap: 6px;
+}
+
+.category-pill-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: #F8FAFC;
+  border: 1px solid #CBD5E1;
+  color: #475569;
+  cursor: pointer;
+}
+
+.category-pill-btn.active {
+  background: #00B884;
+  color: #07251D;
+  border-color: #00B884;
+}
+
+/* Date Jump Bar */
+.date-jump-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px dashed #E2E8F0;
+  scrollbar-width: thin;
+}
+
+.jump-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #64748B;
+  text-transform: uppercase;
+}
+
+.date-jump-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #F1F5F9;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #334155;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.date-jump-chip:hover {
+  background: #E2E8F0;
+}
+
+.date-jump-chip.is-today {
+  background: #DCFCE7;
+  color: #166534;
+  border: 1px solid #86EFAC;
+}
+
+.chip-badge {
+  font-size: 0.65rem;
+  background: #166534;
+  color: #FFFFFF;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.chip-count {
+  font-size: 0.68rem;
+  opacity: 0.7;
+}
+
+/* Timeline & Date Groups */
+.schedule-timeline-container {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.schedule-date-group {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+}
+
+.schedule-date-group.group-today {
+  border-color: #00B884;
+  box-shadow: 0 6px 20px rgba(0, 184, 132, 0.12);
+}
+
+.date-group-header {
+  background: #F8FAFC;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 2px solid #E2E8F0;
+}
+
+.schedule-date-group.group-today .date-group-header {
+  background: #F0FDF4;
+  border-bottom-color: #00B884;
+}
+
+.date-badge-box {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.date-day-name {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #00B884;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.date-formatted {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #0B3B2E;
+}
+
+.today-ribbon {
+  background: #00B884;
+  color: #07251D;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 4px 10px;
+  border-radius: 4px;
+}
+
+.date-programmes-list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Schedule Row */
+.schedule-row {
+  display: grid;
+  grid-template-columns: 160px 1fr 180px;
+  gap: 20px;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid #F1F5F9;
+  transition: background 0.1s ease;
+}
+
+.schedule-row:last-child {
+  border-bottom: none;
+}
+
+.schedule-row:hover {
+  background: #F8FAFC;
+}
+
+.schedule-row.is-live-row {
+  background: #FEF2F2;
+  border-left: 4px solid #EF4444;
+}
+
+.schedule-row.is-deadline-row {
+  background: #FFFBEB;
+  border-left: 4px solid #F59E0B;
+}
+
+/* Time Col */
+.standard-time-box,
+.deadline-time-box,
+.tba-time-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.time-val {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0F172A;
+}
+
+.time-end {
+  font-size: 0.8rem;
+  color: #64748B;
+}
+
+.duration-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #00B884;
+}
+
+.cutoff-tag {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #B45309;
+  letter-spacing: 0.06em;
+}
+
+.tba-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #64748B;
+  font-style: italic;
+}
+
+/* Details Col */
+.programme-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.programme-name {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0B3B2E;
+}
+
+.status-indicators-group {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.live-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #EF4444;
+  color: #FFFFFF;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+.live-status-pill .live-pulse {
+  width: 6px;
+  height: 6px;
+  background: #FFFFFF;
+  border-radius: 50%;
+  animation: live-pulse 1.4s infinite;
+}
+
+.status-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+.status-today {
+  background: #E0E7FF;
+  color: #3730A3;
+}
+
+.status-ended {
+  background: #E2E8F0;
+  color: #475569;
+}
+
+.status-published {
+  background: #DCFCE7;
+  color: #166534;
+}
+
+.status-completed {
+  background: #E2E8F0;
+  color: #334155;
+}
+
+.status-delayed {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.status-postponed {
+  background: #FED7AA;
+  color: #9A3412;
+}
+
+.status-cancelled {
+  background: #FEE2E2;
+  color: #991B1B;
+}
+
+.status-urgent {
+  background: #FEE2E2;
+  color: #DC2626;
+}
+
+.status-closed {
+  background: #E2E8F0;
+  color: #64748B;
+}
+
+.programme-info-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.84rem;
+  color: #64748B;
+  flex-wrap: wrap;
+}
+
+.info-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.info-session-badge {
+  background: #F1F5F9;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.info-type {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #94A3B8;
+}
+
+.linked-disciplines-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.discipline-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: #F8FAFC;
+  border: 1px solid #CBD5E1;
+  color: #334155;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.my-team-dot {
+  color: #00B884;
+}
+
+/* Action Col */
+.schedule-action-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.action-results {
+  background: #00B884;
+  color: #07251D;
+}
+
+.action-results:hover {
+  background: #059669;
+  color: #FFFFFF;
+}
+
+.action-fixtures {
+  background: #0B3B2E;
+  color: #F4F5F2;
+}
+
+.action-fixtures:hover {
+  background: #07251D;
+}
+
+.compact-countdown {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.compact-countdown small {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #64748B;
+  text-transform: uppercase;
+}
+
+.compact-countdown strong {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #0B3B2E;
+}
+
+.compact-countdown.deadline-timer strong {
+  color: #D97706;
+}
+
+/* Official Footer */
+.schedule-official-footer {
+  margin-top: 48px;
+  text-align: center;
+  padding: 24px 16px;
+  border-top: 2px solid #E2E8F0;
+  background: #F8FAFC;
+  border-radius: 8px;
+}
+
+.footer-brand-mark {
+  font-size: 1.15rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #0B3B2E;
+  margin-bottom: 6px;
+}
+
+.footer-instruction {
+  margin: 0;
+  font-size: 0.92rem;
+  color: #334155;
+  letter-spacing: 0.02em;
+}
+
+/* --- Super Admin Schedule Styles --- */
+.schedule-admin {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.schedule-admin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.schedule-admin-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.schedule-tab-nav {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  border-bottom: 2px solid #E2E8F0;
+  padding-bottom: 8px;
+  scrollbar-width: thin;
+}
+
+.schedule-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  background: transparent;
+  border: none;
+  color: #64748B;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.schedule-tab-btn:hover {
+  background: #F1F5F9;
+  color: #0F172A;
+}
+
+.schedule-tab-btn.active {
+  background: #0B3B2E;
+  color: #FFFFFF;
+}
+
+.schedule-tab-btn .tab-pill {
+  background: #E2E8F0;
+  color: #334155;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.schedule-tab-btn.active .tab-pill {
+  background: #00B884;
+  color: #07251D;
+}
+
+.schedule-overview-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.metric-live {
+  border-color: #EF4444;
+}
+
+.overview-import-summary {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 24px;
+}
+
+.import-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-block: 16px;
+  background: #F8FAFC;
+  padding: 16px;
+  border-radius: 6px;
+}
+
+.import-stat-grid div {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.88rem;
+}
+
+.import-notes {
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  padding: 12px 16px;
+  border-radius: 6px;
+  color: #1E3A8A;
+  line-height: 1.5;
+}
+
+/* Schedule Admin Cards */
+.schedule-table-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.table-filter-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.admin-search-input {
+  padding: 8px 14px;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  min-width: 280px;
+}
+
+.schedule-admin-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.schedule-admin-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.schedule-admin-card.is-live {
+  border-color: #EF4444;
+  border-left: 5px solid #EF4444;
+}
+
+.schedule-admin-card.is-draft {
+  opacity: 0.85;
+  border-style: dashed;
+}
+
+.card-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.type-badge-group {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.entry-type-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+
+.entry-type-badge.type-sports_competition {
+  background: #E0E7FF;
+  color: #3730A3;
+}
+
+.entry-type-badge.type-general_programme {
+  background: #F1F5F9;
+  color: #334155;
+}
+
+.entry-type-badge.type-deadline {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.draft-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: #FEF2F2;
+  color: #DC2626;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.pending-changes-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: #FEF3C7;
+  color: #D97706;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.card-quick-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.action-icon-btn {
+  background: #F1F5F9;
+  border: 1px solid #CBD5E1;
+  border-radius: 4px;
+  padding: 4px 8px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.action-icon-btn.danger {
+  color: #DC2626;
+}
+
+.programme-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  font-size: 0.86rem;
+  margin-block: 8px;
+}
+
+.meta-label {
+  color: #64748B;
+  margin-right: 6px;
+}
+
+.today-indicator {
+  background: #00B884;
+  color: #07251D;
+  font-size: 0.65rem;
+  padding: 1px 4px;
+  border-radius: 3px;
+  margin-left: 6px;
+}
+
+.admin-timing-warning {
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  color: #B45309;
+  font-size: 0.78rem;
+  padding: 6px 10px;
+  border-radius: 4px;
+  margin-top: 6px;
+}
+
+.admin-review-flag {
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  color: #1E40AF;
+  font-size: 0.78rem;
+  padding: 6px 10px;
+  border-radius: 4px;
+  margin-top: 6px;
+}
+
+.linked-events-pills {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.pills-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #64748B;
+}
+
+.event-pill {
+  font-size: 0.75rem;
+  background: #F1F5F9;
+  border: 1px solid #CBD5E1;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.card-status-toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-top: 1px solid #F1F5F9;
+  padding-top: 12px;
+}
+
+.wafy-btn-sm {
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: 4px;
+  border: 1px solid #CBD5E1;
+  background: #F8FAFC;
+  cursor: pointer;
+}
+
+.btn-live-now {
+  background: #EF4444;
+  color: #FFFFFF;
+  border-color: #EF4444;
+}
+
+.btn-end-live {
+  background: #1E293B;
+  color: #FFFFFF;
+  border-color: #1E293B;
+}
+
+.btn-restore-auto {
+  background: #E0E7FF;
+  color: #3730A3;
+  border-color: #C7D2FE;
+}
+
+.btn-publish {
+  background: #00B884;
+  color: #07251D;
+  border-color: #00B884;
+}
+
+/* Settings Pane */
+.schedule-settings-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.settings-toggle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.toggle-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 16px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 6px;
+}
+
+.toggle-row strong {
+  display: block;
+  font-size: 1rem;
+  color: #0F172A;
+  margin-bottom: 4px;
+}
+
+.toggle-row p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #64748B;
+}
+
+.switch-btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.switch-btn.on {
+  background: #00B884;
+  color: #07251D;
+  border: 1px solid #00B884;
+}
+
+.switch-btn.off {
+  background: #F1F5F9;
+  color: #64748B;
+  border: 1px solid #CBD5E1;
+}
+
+/* Modals & Drawers */
+.wafy-modal-backdrop,
+.wafy-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(7, 37, 29, 0.6);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+}
+
+.wafy-modal-dialog {
+  background: #FFFFFF;
+  border-radius: 8px;
+  max-width: 640px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.2);
+}
+
+.modal-header,
+.drawer-header {
+  padding: 18px 24px;
+  border-bottom: 1px solid #E2E8F0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-header h3,
+.drawer-header h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  color: #0B3B2E;
+}
+
+.close-btn {
+  background: transparent;
+  border: none;
+  font-size: 1.2rem;
+  cursor: pointer;
+  color: #64748B;
+}
+
+.schedule-form {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.req {
+  color: #DC2626;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  padding: 8px 12px;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  font-size: 0.88rem;
+}
+
+.events-checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+  max-height: 180px;
+  overflow-y: auto;
+  background: #F8FAFC;
+  padding: 12px;
+  border-radius: 6px;
+  border: 1px solid #E2E8F0;
+}
+
+.checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: #334155;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* Drawer */
+.wafy-drawer-content {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  max-width: 440px;
+  background: #FFFFFF;
+  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.drawer-body {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.drawer-info-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.drawer-info-table td {
+  padding: 8px 4px;
+  border-bottom: 1px solid #F1F5F9;
+}
+
+.drawer-info-table td:first-child {
+  font-weight: 700;
+  color: #64748B;
+  width: 120px;
+}
+
+/* --- Responsive Breakpoints --- */
+@media (max-width: 900px) {
+  .schedule-upcoming-row {
+    grid-template-columns: 1fr;
+  }
+  .schedule-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .schedule-time-col {
+    padding-bottom: 8px;
+    border-bottom: 1px solid #F1F5F9;
+  }
+  .schedule-action-col {
+    align-items: flex-start;
+    padding-top: 8px;
+    border-top: 1px solid #F1F5F9;
+  }
+  .compact-countdown {
+    align-items: flex-start;
+    text-align: left;
+  }
+}
+
+@media (max-width: 600px) {
+  .live-now-section {
+    padding: 16px;
+  }
+  .schedule-hero {
+    padding: 20px 12px;
+  }
+  .schedule-hero-title {
+    font-size: 1.6rem;
+  }
+  .schedule-filter-bar {
+    padding: 14px;
+  }
+  .search-box input {
+    min-width: 100%;
+  }
+  .table-filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .admin-search-input {
+    min-width: 100%;
+  }
+}
+
+

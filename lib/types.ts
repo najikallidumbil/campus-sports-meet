@@ -1,5 +1,44 @@
 export interface Team { logo_url?:string; color?:string; id: number; name: string }
-export interface Student { id: string; name: string; team_id: number; photo_url?:string; profile_photo_url?:string; image_link?:string }
+export interface Student { id: string; name: string; team_id: number; chest_number?:string|null; photo_url?:string; profile_photo_url?:string; image_link?:string }
+export interface AthleteDetailLine { event_id:string; event:string; category:Category; place:number; points:number; kind:'championship'|'tie_break' }
+export interface IndividualAthlete {
+  student_id: string;
+  rank: number;
+  name: string;
+  chest_number?: string | null;
+  team_id: number;
+  team: string;
+  logo: string | null;
+  color: string | null;
+  photo: string | null;
+  a: number;
+  b: number;
+  c: number;
+  tie_break: number;
+  firsts: number;
+  seconds: number;
+  thirds: number;
+  details?: AthleteDetailLine[];
+}
+export interface IndividualAwardsData {
+  champion: IndividualAthlete | null;
+  sprinter: IndividualAthlete | null;
+  stamina: IndividualAthlete | null;
+  rows: IndividualAthlete[];
+  top_three?: IndividualAthlete[];
+  candidate?: IndividualAthlete | null;
+  tied?: boolean;
+  cutoff_tied?: boolean;
+  unfinished?: number;
+  corrections?: number;
+  review?: boolean;
+  published?: boolean;
+  draft?: IndividualAthlete | null;
+  public_leaderboard?: boolean;
+  leaderboard_updated_at?: string;
+  published_contributing?: number;
+  sources?: Record<string, { id:string; catalog_name:string; name:string; status:string|null; pending_edit:boolean; winner:IndividualAthlete|null }>;
+}
 export interface SportEvent { status?:ResultStatus; pending_edit?:boolean; published_at?:string|null; updated_at?:string|null; id: string; name: string; kind: 'individual' | 'team'; category:Category; registration_open:boolean; team_limit:number|null; group_size:number|null; result_version:number }
 export interface Entry { is_draft:boolean; id: string; event_id: string; student_id: string | null; team_id: number }
 export type Staff = { role: 'admin'; team_id: null } | { role: 'leader'; team_id: number }

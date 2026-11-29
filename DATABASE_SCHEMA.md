@@ -41,3 +41,66 @@ Migration 2026112703 adds admin-only result_state and result_history. Official a
 ## Registration windows
 
 Migration 2026112704 adds optional timestamptz opening and closing times to the existing meet, category and event settings. The staff-scoped registration_controls view exposes these three layers. meet_command checks them after acquiring the existing meet advisory lock. Registration edits and control writes share that lock. The private registration_audit table records control changes and confirmed administrative overrides within the same transaction.
+
+## Individual Leaderboard and Honours Extension
+
+Migration 2026112903 enhances the sports honours schema and student model:
+- `students.chest_number`: Optional student competition identifier for searching and display.
+- `sports_honours.announcement.public_leaderboard`: Boolean setting controlling whether the public live top-three individual leaderboard is visible. Defaults to false.
+- `sports_honours.announcement.leaderboard_updated_at`: Timestamp recording the most recent visibility or contributing event change.
+- `meet_settings.show_public_individual_leaderboard`: Synchronized setting column for public settings exposure.
+- `sports_honours.calculate`: Enhanced SQL calculation returning all registered students for Super Admin, calculating Category A points (15/10/5 excluding Marathon), Category B & C tie-breaking (3/2/1), 1st/2nd/3rd medal counts, and detailed contributing lines.
+- `public.individual_awards`: Security definer RPC providing full rankings to Super Admin and top-three permitted entries to public users when visibility is enabled.
+- `public.champion_command`: Supports `'leaderboard_visibility'` action by Super Admin with advisory locking and audit logging to `sports_honours.history`.
+
+## Schedule Schema & Invariants
+
+Migration 2026112904 introduces schedule management and live programme tracking:
+
+### Tables & Relations:
+1. `public.schedule_entries`:
+   - `id uuid primary key default gen_random_uuid()`
+   - `title text not null`
+   - `entry_type text not null check(entry_type in ('sports_competition','general_programme','deadline'))`
+   - `scheduled_date date not null`
+   - `start_time time` (nullable for TBA)
+   - `end_time time` (nullable)
+   - `start_at timestamptz` (stored or computed UTC/IST timestamp)
+   - `end_at timestamptz` (stored or computed UTC/IST timestamp)
+   - `deadline_at timestamptz` (for deadlines)
+   - `expected_duration_minutes integer check(expected_duration_minutes > 0)`
+   - `venue text`
+   - `round_session text`
+   - `notes text`
+   - `is_published boolean not null default true`
+   - `manual_status text check(manual_status in ('live','delayed','postponed','cancelled','completed','ended'))`
+   - `actual_start_at timestamptz`
+   - `actual_end_at timestamptz`
+   - `import_key text unique` (for idempotent import)
+   - `flagged_review boolean not null default false`
+   - `review_notes text`
+   - `draft_changes jsonb` (holds uncommitted drafts for published entries)
+   - `created_at timestamptz not null default now()`
+   - `updated_at timestamptz not null default now()`
+2. `public.schedule_entry_events`:
+   - `schedule_entry_id uuid not null references public.schedule_entries(id) on delete cascade`
+   - `event_id uuid not null references public.events(id) on delete cascade`
+   - `primary key(schedule_entry_id, event_id)`
+3. `public.meet_settings` additions:
+   - `show_schedule_live boolean not null default true`
+   - `show_schedule_next boolean not null default true`
+   - `show_schedule_deadlines boolean not null default true`
+   - `show_public_schedule boolean not null default true`
+4. `public.schedule_audit`:
+   - `id uuid primary key default gen_random_uuid()`
+   - `actor uuid references auth.users(id)`
+   - `action text not null`
+   - `schedule_entry_id uuid`
+   - `payload jsonb`
+   - `created_at timestamptz not null default now()`
+
+### Invariants & Access Controls:
+- RLS enabled on `schedule_entries`, `schedule_entry_events`, and `schedule_audit`.
+- Read policy: Authenticated staff and anonymous users can only select published records (`is_published = true`) where `show_public_schedule = true`. Super Admin can select all records.
+- Write policy: INSERT, UPDATE, DELETE strictly restricted to `sports_admin()`. Deleting a schedule entry cascades only to `schedule_entry_events` and NEVER deletes events, entries, results, or students.
+- `public.schedule_command(action text, payload jsonb)`: Advisory locked (`pg_advisory_xact_lock(26112904)`) security definer function for atomic schedule administration, import, draft staging, publication, manual overrides, and audit trail generation.

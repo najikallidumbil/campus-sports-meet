@@ -12,6 +12,10 @@ import type {Team,Student} from '@/lib/types'
 import {groups} from '../navigation'
 import Overview,{Upgrade} from '../overview'
 import Leaderboard from '../leaderboard'
+import IndividualLeaderboard from '../individual-leaderboard'
+import ScheduleAdmin from '../schedule-admin'
+import {getSchedule} from '@/lib/schedule-server'
+import {individualBoard} from '@/lib/admin'
 import {Management,NewEvent,Logout,Rename,StudentActions} from '../management'
 import DrawPage from '../../draw/page'
 import Photo from '../../photo'
@@ -22,11 +26,22 @@ export default async function Page({params,searchParams}:{params:Promise<{path?:
  const path=(await params).path??[],[section='',id]=path
  const q:Params=Object.fromEntries(Object.entries(await searchParams).map(([k,v])=>[k,Array.isArray(v)?v[0]:v]))
  if(section==='events'&&id==='new'&&path.length===2)return <NewEvent/>
- if(!groups.some(g=>g.links.some(l=>l[0]===section))||path.length>2||(id&&!['students','teams'].includes(section)))notFound()
+ if(!groups.some(g=>g.links.some(l=>l[0]===section))||path.length>2||(id&&!['students','teams','individual-awards'].includes(section)))notFound()
  try{
  if(!section)return <Overview/>
+ if(section==='individual-leaderboard'||(section==='individual-awards'&&id==='leaderboard')){
+   const isInternal=q.mode==='internal'
+   return <IndividualLeaderboard data={await individualBoard(isInternal)} mode={isInternal?'internal':'official'} q={q}/>
+ }
  if(section==='individual-awards')return <AwardSection admin q={q}/>
  if(section==='draws')return <DrawPage/>
+ if(section==='schedule'){
+   const [scheduleData, allEvents] = await Promise.all([
+     getSchedule(true),
+     db<Array<{id: string; name: string; category: string; kind: string}>>('events?order=category,name')
+   ])
+   return <ScheduleAdmin data={scheduleData} events={allEvents} />
+ }
  if(section==='logout')return <Logout/>
  if(section==='leaderboard'){const mode=selectedMode(q.mode);return <Leaderboard board={await privateBoard(mode==='draft')} mode={mode}/>}
  if(section==='reports'&&q.view==='participation'){
