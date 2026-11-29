@@ -1,3 +1,6 @@
+import {loadParticipation} from '@/lib/participation-server'
+import {participation} from '@/lib/participation'
+import {ParticipationSummary} from '../../staff/participation-summary'
 import RegistrationList from '../registration-list'
 import Link from 'next/link'
 import {notFound} from 'next/navigation'
@@ -24,7 +27,15 @@ export default async function Page({params,searchParams}:{params:Promise<{path?:
  if(section==='draws')return <DrawPage/>
  if(section==='logout')return <Logout/>
  if(section==='leaderboard'){const mode=selectedMode(q.mode);return <Leaderboard board={await privateBoard(mode==='draft')} mode={mode}/>}
- if(section==='reports')return <div className="metric-grid">{[['official','Official standings'],['projected','Projected standings'],['draft','Draft results'],['comparison','Leaderboard comparison']].map(([mode,name])=><article className="panel" key={mode}><h2>{name}</h2>{mode!=='official'&&<p>PRIVATE — UNPUBLISHED RESULTS</p>}<a href={'/api/admin/leaderboard?export=csv&mode='+mode}>Download CSV</a></article>)}</div>
+ if(section==='reports'&&q.view==='participation'){
+ const p=await loadParticipation(db);if(!p)return <Upgrade/>
+ const ids=Object.keys(p.members).filter(id=>participation(p,id).issues.length)
+ const page=pageNumber(q.page),slice=ids.slice((page-1)*20,page*20)
+ const students=slice.length?await db<Student[]>('students?id=in.('+slice.join(',')+')&order=name'):[]
+ const teams=await db<Team[]>('teams?select=id,name')
+ return <section><h2>Participation Violations</h2><p>{ids.length} students flagged</p>{students.map(s=><article className="panel" key={s.id}><StudentPhoto student={s}/><Link href={'/admin/students/'+s.id}>{s.name}</Link> · {teams.find(t=>t.id===s.team_id)?.name}<p>{participation(p,s.id).issues.join(', ')}</p><ParticipationSummary data={p} id={s.id} names/></article>)}{page>1&&<Link href={'?view=participation&page='+(page-1)}>Previous</Link>} {ids.length>page*20&&<Link href={'?view=participation&page='+(page+1)}>Next</Link>}</section>
+ }
+ if(section==='reports')return <div className="metric-grid"><Link href="?view=participation">Participation Violations</Link>{[['official','Official standings'],['projected','Projected standings'],['draft','Draft results'],['comparison','Leaderboard comparison']].map(([mode,name])=><article className="panel" key={mode}><h2>{name}</h2>{mode!=='official'&&<p>PRIVATE — UNPUBLISHED RESULTS</p>}<a href={'/api/admin/leaderboard?export=csv&mode='+mode}>Download CSV</a></article>)}</div>
  if(section==='users'){
  const [users,teams]=await Promise.all([db<{account:string;role:string;team_id:number|null}[]>('rpc/admin_assignments','POST',{}),db<Team[]>('teams?order=id')])
  return <section className="panel">{users.map(u=><div key={u.account+u.role} className="row"><strong>{u.account}</strong>{u.role==='admin'?'Super Admin':u.role==='leader'?'Team Manager':'Draw Admin'}　{teams.find(t=>t.id===u.team_id)?.name}</div>)}</section>
@@ -39,9 +50,10 @@ export default async function Page({params,searchParams}:{params:Promise<{path?:
  if(section==='students'){
  if(id){if(!uuid(id))notFound();const [s]=await db<Student[]>('students?id=eq.'+id);if(!s)notFound()
  const [[team],members,individual]=await Promise.all([db<Team[]>('teams?id=eq.'+s.team_id),optionalSchema(db<{entries:{events:{name:string}};event_id:string}[]>('entry_members?select=event_id,entries(events(name))&student_id=eq.'+id),[]),db<{events:{name:string};event_id:string}[]>('entries?select=event_id,events(name)&student_id=eq.'+id)])
+ const usage=await loadParticipation(db,[id])
  const history=new Map(individual.map(m=>[m.event_id,m.events.name]))
  for(const m of members)history.set(m.event_id,m.entries.events.name)
- return <section className="panel"><StudentPhoto student={s}/><h2>{s.name}</h2><p>{team?.name}</p><h3>Event participation</h3>{history.size?Array.from(history,([key,name])=><p key={key}><Link prefetch={false} href={'/admin/registrations?event='+key+'&team='+s.team_id}>{name}</Link></p>):<p>No registered events.</p>}<StudentActions teams={[]} student={s}/></section>}
+ return <section className="panel"><StudentPhoto student={s}/><h2>{s.name}</h2><p>{team?.name}</p>{usage&&<ParticipationSummary data={usage} id={id} names/>}<h3>Event participation</h3>{history.size?Array.from(history,([key,name])=><p key={key}><Link prefetch={false} href={'/admin/registrations?event='+key+'&team='+s.team_id}>{name}</Link></p>):<p>No registered events.</p>}<StudentActions teams={[]} student={s}/></section>}
  const {teams,students,page,next}=await rosterPage(q)
  const pageUrl=(n:number)=>'?'+new URLSearchParams({q:q.q??'',team:q.team??'',page:String(n)})
  return <><StudentActions teams={teams}/><form className="admin-filters"><label>Search students<input type="search" name="q" defaultValue={q.q}/></label><label>Team<select name="team" defaultValue={q.team}><option value="">All teams</option>{teams.map(t=><option value={t.id} key={t.id}>{t.name}</option>)}</select></label><button>Search</button></form>

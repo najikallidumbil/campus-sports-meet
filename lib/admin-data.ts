@@ -1,3 +1,4 @@
+import {loadParticipation} from './participation-server'
 import {requireAdmin} from './admin'
 import {missingSchema} from './sports'
 import type {Dashboard,Team,Student} from './types'
@@ -22,6 +23,7 @@ export async function moduleData(section:string,q:Params){
  if(needs('results','events','registrations','registration-control'))fetchList('events','admin_result_events?order=name')
  if(needs('events','registrations','registration-control'))fetchList('controls','registration_controls?order=scope,target')
  if(needs('results','settings'))fetchList('rules','scoring_rules?order=category')
+ if(section==='settings'||section==='registrations')jobs.push(loadParticipation(db,section==='settings'?[]:undefined).then(p=>{d.participation=p}))
  if(section==='settings')jobs.push(db<{student_limit:number|null}[]>('meet_settings?select=student_limit').then(v=>{d.studentLimit=v[0]?.student_limit??null}))
  if(needs('registrations','registration-control')||(section==='results'&&uuid(q.event))){
  const eventFilter=uuid(q.event)&&section!=='registration-control'?'&event_id=eq.'+q.event:''

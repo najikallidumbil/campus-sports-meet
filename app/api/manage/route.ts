@@ -11,7 +11,7 @@ export function POST(req: NextRequest) {
     const admin = staff.role==='admin'
     const team_id = admin ? Number(b.team_id) : staff.team_id
     const name = b.name?.trim()
-    if (['rename','student','delete_student','event','delete_event','global_registration','registration_control','settings','rules','draft','publish','unpublish','publish_batch','delete_result'].includes(b.action) && !admin)
+    if (['participation_rules','rename','student','delete_student','event','delete_event','global_registration','registration_control','settings','rules','draft','publish','unpublish','publish_batch','delete_result'].includes(b.action) && !admin)
       throw new SportsError(403,'Admin access required.')
     if (['rename','student','event'].includes(b.action) && (!name || name.length>80))
       throw new SportsError(400,'Enter a name of 1–80 characters.')

@@ -23,7 +23,8 @@ export function useStaffForm(controls?:RegistrationControl[]) {
     const fields=new FormData(form)
     if(action==='delete_student' && !window.confirm('Remove '+form.dataset.studentName+' from the team roster?')) return
     if(fields.get('override_confirmed')==='true'&&!confirm('Override closed registration and record this change in registration history?')) return
-    const body={...Object.fromEntries(fields),members:fields.getAll('member').join(','),action}
+    if(action==="participation_rules"&&!confirm("Apply these official participation rules to future registrations?"))return
+    const body={...Object.fromEntries(fields),exempt:fields.getAll("exempt").join(","),members:fields.getAll('member').join(','),action}
     const path=['login','logout'].includes(action)?action:'manage'
     pending.current=true
     setBusy(true)

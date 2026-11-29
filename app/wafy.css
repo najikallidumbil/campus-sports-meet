@@ -67,3 +67,4 @@ body {color:var(--forest);background:var(--stone);font-family:Inter,"Segoe UI",A
 .draw-layout>aside nav a[aria-current=page] {background:var(--teal);color:var(--forest)}
 .draw-main {min-width:0}.draw-main>h2 {font:800 clamp(28px,4vw,48px)/1 var(--display);margin:14px 0}
 @media(max-width:760px){.draw-layout{grid-template-columns:minmax(0,1fr)}.draw-layout>aside{position:static;padding:10px}.draw-layout>aside .module-nav{grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}.draw-layout>aside nav a{font-size:.84rem}}
+.participation-summary{display:flex;flex-wrap:wrap;gap:.35rem 1rem;padding:.4rem 0;font-size:.82rem;color:var(--forest)}.participation-summary progress{width:3rem;height:.4rem;accent-color:var(--teal)}

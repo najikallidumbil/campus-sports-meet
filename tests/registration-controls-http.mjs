@@ -115,5 +115,43 @@ try{
  await control('global','meet',{registration_open:false})
  assert.match(await post('admin','withdraw',{id:winner.id,override_confirmed:'true'},400),/result/)
  assert.deepEqual(await rows('select official_board() board'),official)
+ const [runner,sub]=athletes.filter(s=>s.team_id===3)
+ const catalog=await rows('select * from events order by name')
+ const regular=catalog.filter(e=>e.category==='A'&&!e.participation_exempt&&e.id!==race.id)
+ const marathon=catalog.find(e=>e.catalog_name==='Marathon')
+ const individual=(e,student=runner)=>post('three','entry',{event_id:e.id,members:student.id})
+ await control('global','meet',{registration_open:true,opens_at:'',closes_at:''})
+ await individual(marathon,sub)
+ for(const e of regular.slice(0,3)){await individual(e);await individual(e,sub)}
+ const attempts=await Promise.allSettled(regular.slice(3,5).map(e=>individual(e)))
+ assert.equal(attempts.filter(r=>r.status==='fulfilled').length,1)
+ const fifth=regular[attempts[0].status==='fulfilled'?4:3]
+ await individual(fifth,sub)
+ await individual(marathon)
+ assert.match(await post('admin','entry',{team_id:3,event_id:fifth.id,members:runner.id},400),/4 Category A/)
+ const [replace]=await rows('select id from entries where student_id=$1 and event_id=$2',[sub.id,fifth.id])
+ assert.match(await post('three','entry',{id:replace.id,members:runner.id},400),/4 Category A/)
+ const [drop]=await rows('select id from entries where student_id=$1 and event_id=$2',[runner.id,regular[0].id])
+ await post('three','withdraw',{id:drop.id});await post('three','entry',{id:replace.id,members:runner.id})
+ const bs=catalog.filter(e=>e.category==='B'&&e.id!==chess.id)
+ for(const e of bs.slice(0,3))await individual(e)
+ assert.match(await post('three','entry',{event_id:bs[3].id,members:runner.id},400),/3 Category B/)
+ for(const e of catalog.filter(e=>e.category==='C'&&e.group_size===4).slice(0,2)){
+ await post('three','group_draft',{event_id:e.id,members:runner.id})
+ }
+ await post('one','participation_rules',{category:'A',limit:2},403)
+ await post('admin','participation_rules',{category:'A',limit:2,exempt:marathon.id})
+ const [saved]=await rows('select count(*)::int n from entry_members m join events e on e.id=m.event_id where student_id=$1 and category=$2 and not participation_exempt',[runner.id,'A'])
+ assert.equal(saved.n,4)
+ await db.transaction(async tx=>{
+   await tx.exec('set local role authenticated')
+   await tx.query("select set_config('test.user',$1,true)",[users[0].id])
+   const [{snapshot}]=(await tx.query('select participation_snapshot() snapshot')).rows
+   assert.equal(snapshot.limits.A,2)
+   const enrolled=snapshot.events.filter(e=>snapshot.members[runner.id].includes(e.id))
+   assert.equal(enrolled.filter(e=>e.category==='A'&&!e.exempt).length,4)
+   assert.ok(enrolled.some(e=>e.marathon&&e.exempt))
+ })
+
  console.log('Direct HTTP checks passed: three managers, all mutation types, hierarchical controls, IST windows, extension, preservation, override audit and published-result protection.')
 }finally{server?.kill();gateway.closeAllConnections();gateway.close();await db.close()}

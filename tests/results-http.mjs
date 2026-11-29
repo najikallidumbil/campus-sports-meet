@@ -31,6 +31,7 @@ const gateway=http.createServer((req,res)=>{
    if(url.pathname==='/rest/v1/student_ratings')return send([])
    if(url.pathname.includes('/rpc/')||['meet_catalog','registration_controls','meet_results','scoring_rules','draft_places','admin_result_events'].includes(url.pathname.split('/').at(-1)))return send({code:url.pathname.includes('/rpc/')?'PGRST202':'PGRST205'},404)
  }
+ if(url.pathname.endsWith('/rpc/participation_snapshot'))return send({limits:{A:4,B:3,C:null},events:[event],members:{}})
  if(url.pathname.endsWith('/rpc/meet_public_counts'))return send({students:210,categories:{A:13,B:8,C:7}})
  if(url.pathname.endsWith('/rpc/fixture_page'))return send(empty?{events:[],fixture:null}:{events:[{id:event.id,name:'Chess'}],fixture})
  if(url.pathname==='/rest/v1/rpc/published_fixtures')return send([])

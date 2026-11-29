@@ -1,3 +1,5 @@
+import {loadParticipation} from '@/lib/participation-server'
+import {ParticipationSummary} from './participation-summary'
 import Link from 'next/link'
 import {drawSession} from '@/lib/draw-server'
 import {MatchHighlight} from '../championship-sections'
@@ -51,7 +53,8 @@ export default async function TeamPortal({section='',q={}}:{section?:string;q?:P
  if(section==='students'){
  const page=pageNumber(q.page)
  const students=await db<Student[]>('students?'+scope+'&order=name,id&offset='+((page-1)*20)+'&limit=21'+(name?'&name=ilike.'+encodeURIComponent('%'+name+'%'):''))
- return <><h2>Students</h2><form className="admin-filters"><label>Search students<input type="search" name="q" defaultValue={q.q}/></label><button>Search</button></form>{students.slice(0,20).map(s=><div className="row" key={s.id}><strong><StudentPhoto student={s}/>{s.name}</strong></div>)}{!students.length&&<p>No matching students.</p>}<div className="module-nav">{page>1&&<Link href={'?page='+(page-1)+'&q='+encodeURIComponent(name)}>Previous</Link>}{students.length>20&&<Link href={'?page='+(page+1)+'&q='+encodeURIComponent(name)}>Next</Link>}</div></>
+ const participation=await loadParticipation(db,students.map(s=>s.id))
+ return <><h2>Students</h2><form className="admin-filters"><label>Search students<input type="search" name="q" defaultValue={q.q}/></label><button>Search</button></form>{students.slice(0,20).map(s=><div className="row" key={s.id}><strong><StudentPhoto student={s}/>{s.name}</strong>{participation&&<details><summary>Participation details</summary><ParticipationSummary id={s.id} data={participation} names/></details>}</div>)}{!students.length&&<p>No matching students.</p>}<div className="module-nav">{page>1&&<Link href={'?page='+(page-1)+'&q='+encodeURIComponent(name)}>Previous</Link>}{students.length>20&&<Link href={'?page='+(page+1)+'&q='+encodeURIComponent(name)}>Next</Link>}</div></>
  }
  const selected=uuid(q.event)?q.event:undefined
  const [events,entries,members,controls]=await Promise.all([
@@ -66,6 +69,7 @@ export default async function TeamPortal({section='',q={}}:{section?:string;q?:P
  const [students,settings]=await Promise.all([paged<Student>('students?'+scope+'&order=name,id'),db<{student_limit:number|null}[]>('meet_settings?select=student_limit')])
  // Send only the roster fields used by the participant picker.
  d.students=students.map(({id,name,team_id,photo_url,profile_photo_url,image_link})=>({id,name,team_id,photo_url:photo_url||profile_photo_url||image_link}))
+ d.participation=await loadParticipation(db,students.map(s=>s.id))
  d.studentLimit=settings[0]?.student_limit??null
  return <><Link href={'/staff/'+section}>Back to events</Link><h2>{e.name}</h2><TeamEditor data={d} event={e} team={team}/></>
  }

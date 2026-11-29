@@ -50,3 +50,5 @@ An event accepts manager changes only inside every applicable time window and wh
 The DRAW_ADMIN assignment permits fixture work only, after initial password rotation. Default events are Chess, Arm Wrestling, Football, Volleyball, Tug of War and Badminton (Doubles). Super Admin configures knockout or single round robin, authorizes revisions and publishes match advancement. Draws use finalized entries after registration closes. Publication of fixtures or individual match winners never changes championship awards.
 
 Super Admin standings include official, draft-only, projected and comparison modes. A pending correction replaces the published event in projections. All private standings and exports require the current Super Admin assignment. The portal uses dedicated module pages.
+
+Each student has four Category A places excluding Marathon, three Category B places and unlimited Category C places by default. Super Admin may configure limits and exemptions. Saved group selections reserve participation. Existing over-limit students may withdraw or retain entries.
