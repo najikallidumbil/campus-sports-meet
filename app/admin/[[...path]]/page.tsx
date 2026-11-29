@@ -1,6 +1,7 @@
 import {loadParticipation} from '@/lib/participation-server'
 import {participation} from '@/lib/participation'
 import {ParticipationSummary} from '../../staff/participation-summary'
+import AwardSection from '../../awards/section'
 import RegistrationList from '../registration-list'
 import Link from 'next/link'
 import {notFound} from 'next/navigation'
@@ -24,6 +25,7 @@ export default async function Page({params,searchParams}:{params:Promise<{path?:
  if(!groups.some(g=>g.links.some(l=>l[0]===section))||path.length>2||(id&&!['students','teams'].includes(section)))notFound()
  try{
  if(!section)return <Overview/>
+ if(section==='individual-awards')return <AwardSection admin q={q}/>
  if(section==='draws')return <DrawPage/>
  if(section==='logout')return <Logout/>
  if(section==='leaderboard'){const mode=selectedMode(q.mode);return <Leaderboard board={await privateBoard(mode==='draft')} mode={mode}/>}

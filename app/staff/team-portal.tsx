@@ -1,5 +1,6 @@
 import {loadParticipation} from '@/lib/participation-server'
 import {ParticipationSummary} from './participation-summary'
+import AwardSection from '../awards/section'
 import Link from 'next/link'
 import {drawSession} from '@/lib/draw-server'
 import {MatchHighlight} from '../championship-sections'
@@ -16,7 +17,7 @@ import FixtureBrowser from '../fixtures/browser'
 import TeamEditor from './team-editor'
 import StaffLogin from './workspace'
 import type {Params} from '@/lib/admin-data'
-const items=[['','Dashboard'],['team','My Team'],['students','Students'],['register','Event Registration'],['registrations','My Registrations'],['fixtures','Draws & Fixtures'],['results','Published Results'],['leaderboard','Overall Leaderboard'],['profile','Profile and Settings']]
+const items=[['','Dashboard'],['team','My Team'],['students','Students'],['register','Event Registration'],['registrations','My Registrations'],['fixtures','Draws & Fixtures'],['results','Published Results'],['leaderboard','Overall Leaderboard'],['awards','Individual Awards'],['profile','Profile and Settings']]
 export default async function TeamPortal({section='',q={}}:{section?:string;q?:Params}){
  if(!items.some(([slug])=>slug===section))notFound()
  const ctx=await session().catch(e=>{if(e instanceof SportsError&&e.status===401)return null;
@@ -37,11 +38,12 @@ export default async function TeamPortal({section='',q={}}:{section?:string;q?:P
  const list:T[]=[];for(;;){const p=await db<T[]>(query+'&limit=250&offset='+list.length);list.push(...p);if(p.length<250)return list}
  }
  async function content(){
+ if(section==="awards")return <AwardSection q={q} team={team}/>
  if(section===''||section==='team'){
  const [summary,board]=await Promise.all([optionalSchema(db<Summary|null>('rpc/team_overview','POST',{}),null),scoreboard().catch(()=>null)])
  const identity=board?.teams.find(t=>t.id===team)
  const recent=board?.events.filter(e=>board.results.some(r=>r.event_id===e.id&&r.team_id===team)).slice(0,3)??[]
- return <><TeamHome summary={summary} identity={identity}/>{section===''&&<><h2>Recent team results</h2>{recent.length?recent.map(e=><p key={e.id}><Link href="/staff/results">{e.name}</Link> · {board?.results.filter(r=>r.event_id===e.id&&r.team_id===team).reduce((n,r)=>n+r.points,0)} pts</p>):<p>No published team results yet.</p>}<h2>Team fixtures</h2><MatchHighlight team={team}/></>}</>
+ return <><TeamHome summary={summary} identity={identity}/>{section===''&&<><AwardSection compact/><h2>Recent team results</h2>{recent.length?recent.map(e=><p key={e.id}><Link href="/staff/results">{e.name}</Link> · {board?.results.filter(r=>r.event_id===e.id&&r.team_id===team).reduce((n,r)=>n+r.points,0)} pts</p>):<p>No published team results yet.</p>}<h2>Team fixtures</h2><MatchHighlight team={team}/></>}</>
  }
  if(section==='profile')return <><h2>Profile and settings</h2><p>Team Manager · Team assignment {team}</p><TeamEditor logout/></>
  if(section==='fixtures')return <FixtureBrowser selected={q.fixture} managerTeam={team}/>

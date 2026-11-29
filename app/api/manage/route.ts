@@ -15,6 +15,12 @@ export function POST(req: NextRequest) {
       throw new SportsError(403,'Admin access required.')
     if (['rename','student','event'].includes(b.action) && (!name || name.length>80))
       throw new SportsError(400,'Enter a name of 1–80 characters.')
+    if (b.action.startsWith('champion_')){
+      if(!admin)throw new SportsError(403,'Super Admin required.')
+      await db('rpc/champion_command','POST',{action:b.action.slice(9),expected:b.expected??''})
+      revalidateTag('official-board',{expire:0})
+      return {}
+    }
     if (b.action==='rename') await db('teams?id=eq.'+Number(b.team_id),'PATCH',{name})
     else if (b.action==='student') await db('students','POST',{team_id,name})
     else if (b.action==='delete_student') {
@@ -32,6 +38,7 @@ export function POST(req: NextRequest) {
       }
       await db('rpc/meet_command','POST',{command:b.action,payload:{...b,items,team_id,members,winners,previous:(b.previous||'').split(',').filter(Boolean)}})
     }
+    if(['entry','withdraw','group_draft','lineup'].includes(b.action)) revalidateTag('individual-awards',{expire:0})
     if(['student','delete_student','event','delete_event'].includes(b.action)) revalidateTag('meet-counts',{expire:0})
     if(['rename','event','delete_event','publish','publish_batch','unpublish','delete_result','delete_student'].includes(b.action))
       revalidateTag('official-board',{expire:0})

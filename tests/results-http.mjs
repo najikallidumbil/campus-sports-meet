@@ -31,6 +31,14 @@ const gateway=http.createServer((req,res)=>{
    if(url.pathname==='/rest/v1/student_ratings')return send([])
    if(url.pathname.includes('/rpc/')||['meet_catalog','registration_controls','meet_results','scoring_rules','draft_places','admin_result_events'].includes(url.pathname.split('/').at(-1)))return send({code:url.pathname.includes('/rpc/')?'PGRST202':'PGRST205'},404)
  }
+ if(url.pathname.endsWith('/rpc/individual_awards')){
+   let raw='';req.on('data',part=>raw+=part);req.on('end',()=>{
+     const options=JSON.parse(raw)
+     if((options.internal||options.management)&&user!=='admin')return send({},403)
+     const runner={student_id:studentId,rank:1,name:'Test athlete',team_id:1,team:'Team 1',a:15,b:3,c:0,details:[{event:'100m Race',category:'A',place:1,points:15}]}
+     send({champion:null,sprinter:empty?null:runner,stamina:null,rows:empty?[]:[runner],...(options.management?{candidate:runner,unfinished:1,corrections:0,sources:{}}:{})})
+   });return
+ }
  if(url.pathname.endsWith('/rpc/participation_snapshot'))return send({limits:{A:4,B:3,C:null},events:[event],members:{}})
  if(url.pathname.endsWith('/rpc/meet_public_counts'))return send({students:210,categories:{A:13,B:8,C:7}})
  if(url.pathname.endsWith('/rpc/fixture_page'))return send(empty?{events:[],fixture:null}:{events:[{id:event.id,name:'Chess'}],fixture})
@@ -85,7 +93,7 @@ try{
    assert.equal(r.status,audience==='public'?401:200)
    assert.equal((await r.text()).includes('private-nomination'),audience==='admin')
    if(audience==='admin')continue
-   for(const action of ['student','delete_student','draft','publish','publish_batch','unpublish','delete_result']){
+   for(const action of ['student','delete_student','champion_publish','draft','publish','publish_batch','unpublish','delete_result']){
      const req=await fetch(base+'/api/manage',{method:'POST',headers:{...headers,origin:base,'Content-Type':'application/json'},body:JSON.stringify({action})})
      assert.equal(req.status,audience==='public'?401:403)
    }
@@ -193,7 +201,7 @@ try{
     board.results.push(...teams.map(t=>({event_id:race.id,team_id:t.id,entry_id:'test-'+t.id,place:t.id,points:[15,10,5][t.id-1],winners:[{name:'Test athlete '+t.id,photo:null}]})))
     await fetch(base+'/api/manage',{method:'POST',headers:{...adminHeaders,origin:base,'Content-Type':'application/json'},body:JSON.stringify({action:'publish',event_id:race.id})})
     for(const [name,url,user,width] of [
-     ['home-desktop','/','',1440],['home-mobile','/','',390],['home-tablet','/','',768],['leaderboard','/leaderboard','',1280],['individual','/results/A','',1280],['group','/results/C','',1280],['fixtures','/fixtures','',1280],['login','/staff','',1280],['admin','/admin','admin',1280],['manager','/staff','manager',1280],['draw','/draw','draw',1280],['registration','/staff/register?event='+event.id,'manager',390],['result-entry','/admin/results?event='+event.id,'admin',1280]
+     ['awards-desktop','/awards','',1440],['awards-mobile','/awards','',390],['awards-admin','/admin/individual-awards?mode=internal','admin',1024],['home-desktop','/','',1440],['home-mobile','/','',390],['home-tablet','/','',768],['leaderboard','/leaderboard','',1280],['individual','/results/A','',1280],['group','/results/C','',1280],['fixtures','/fixtures','',1280],['login','/staff','',1280],['admin','/admin','admin',1280],['manager','/staff','manager',1280],['draw','/draw','draw',1280],['registration','/staff/register?event='+event.id,'manager',390],['result-entry','/admin/results?event='+event.id,'admin',1280]
     ]){
       await context.clearCookies();if(user)await context.addCookies([{name:'sports_session',value:user,url:base}])
       await page.setViewportSize({width,height:850});await page.goto(base+url);if(name==='admin')await page.getByRole('heading',{name:'Quick actions'}).waitFor();await page.waitForLoadState('networkidle');await page.screenshot({path:out+'/'+name+'.png',fullPage:true})
@@ -220,10 +228,10 @@ try{
      await page.screenshot({path:process.env.DESIGN_SHOTS+'/mobile-navigation.png'})
    }
    for(const [audience,paths] of [
-     ['public',['/','/leaderboard','/teams','/results','/results/A','/results/B','/results/C','/fixtures','/staff']],
-     ['manager',['/staff','/staff/students','/staff/team','/staff/register','/staff/register?event='+event.id,'/staff/registrations','/staff/fixtures','/staff/results','/staff/leaderboard','/staff/profile']],
+     ['public',['/','/awards','/leaderboard','/teams','/results','/results/A','/results/B','/results/C','/fixtures','/staff']],
+     ['manager',['/staff','/staff/awards','/staff/students','/staff/team','/staff/register','/staff/register?event='+event.id,'/staff/registrations','/staff/fixtures','/staff/results','/staff/leaderboard','/staff/profile']],
      ['draw',['/draw','/draw/events','/draw/generate','/draw/drafts','/draw/published','/draw/brackets','/draw/export']],
-     ['admin',['/admin','/admin/teams','/admin/teams/1','/admin/students','/admin/students/'+studentId,'/admin/events','/admin/registrations','/admin/registration-control','/admin/results','/admin/draws','/admin/leaderboard?mode=comparison','/admin/reports','/admin/users','/admin/settings','/admin/logout']]
+     ['admin',['/admin','/admin/individual-awards','/admin/teams','/admin/teams/1','/admin/students','/admin/students/'+studentId,'/admin/events','/admin/registrations','/admin/registration-control','/admin/results','/admin/draws','/admin/leaderboard?mode=comparison','/admin/reports','/admin/users','/admin/settings','/admin/logout']]
    ]){
     await context.clearCookies();if(audience!=='public')await context.addCookies([{name:'sports_session',value:audience,url:base}])
     for(const path of paths){

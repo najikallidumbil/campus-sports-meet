@@ -52,3 +52,5 @@ The DRAW_ADMIN assignment permits fixture work only, after initial password rota
 Super Admin standings include official, draft-only, projected and comparison modes. A pending correction replaces the published event in projections. All private standings and exports require the current Super Admin assignment. The portal uses dedicated module pages.
 
 Each student has four Category A places excluding Marathon, three Category B places and unlimited Category C places by default. Super Admin may configure limits and exemptions. Saved group selections reserve participation. Existing over-limit students may withdraw or retain entries.
+
+Individual Champion ranks students by eligible Category A points excluding the catalog Marathon, then combined B/C podium credits of 3/2/1 per student. A unique champion requires finalized relevant results and Super Admin publication. Sprinter and Stamina follow the official 100m and Marathon first places automatically.

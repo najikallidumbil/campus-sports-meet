@@ -7,7 +7,7 @@ import DrawWorkspace from './workspace'
 import FixtureBrowser from '../fixtures/browser'
 import PortalLinks from '../portal-links'
 import TeamEditor from '../staff/team-editor'
-const items=[['','Dashboard'],['events','Draw-enabled events'],['generate','Generate draw'],['drafts','Draft draws'],['published','Published draws'],['fixtures','Fixtures'],['brackets','Tournament brackets'],['export','Print and export'],['logout','Logout']]
+const items=[['','Dashboard'],['events','Draw-enabled events'],['generate','Generate draw'],['drafts','Draft draws'],['published','Published draws'],['fixtures','Fixtures'],['brackets','Tournament brackets'],['export','Print and export'],['awards','Individual Awards'],['logout','Logout']]
 interface Directory {id:string;name:string;format:string;category:string;enabled:boolean;closed:boolean;working:boolean;official:boolean;count:number;matches:number}
 export default async function DrawPortal({section='',id,fixture}:{section?:string;id?:string;fixture?:string}){
  if(!items.some(([slug])=>slug===section))notFound()
@@ -15,7 +15,8 @@ export default async function DrawPortal({section='',id,fixture}:{section?:strin
  const {role,token}=await drawSession()
  if(role!=='admin'&&role!=='DRAW_ADMIN')return <DrawWorkspace role={role} events={[]}/>
  let body
- if(section==='logout'){body=<TeamEditor logout/>}
+ if(section==='awards'){body=<Link href='/awards'>View official individual awards and standings</Link>}
+ else if(section==='logout'){body=<TeamEditor logout/>}
  else if(id){
  if(!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id))notFound()
  let event:DrawEvent|null|undefined

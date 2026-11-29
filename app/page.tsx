@@ -4,6 +4,7 @@ import type {OfficialBoard} from '@/lib/types'
 import {Clubs,meetCounts,MatchHighlight} from './championship-sections'
 import Podium from './podium'
 import ResultCard from './result-card'
+import AwardSection from './awards/section'
 import MeetHero from './meet-hero'
 import {PublishedRefresh} from './auto-refresh'
 
@@ -22,6 +23,7 @@ export default async function Home(){
    ].map(([value,label])=><div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>}
    <div className="championship home-coverage">
      {board?<Podium board={board}/>:<p className="empty-state" role="alert">Standings are temporarily unavailable.</p>}
+     <AwardSection compact/>
      <div className="programme-news">
        {board&&<LatestResults board={board}/>}
        <section className="match-centre">
