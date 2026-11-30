@@ -170,41 +170,46 @@ test('Schedule Management, Official Import and Realtime Programme Tracking (All 
     await as(admin)
 
     // =========================================================================
-    // Scenario 1: Import all 22 official schedule entries
+    // Scenario 1: Import all 23 official schedule entries
     // =========================================================================
     const initialCount = await one('select count(*)::int from schedule_entries')
-    assert.equal(initialCount, 22, 'Scenario 1: Exactly 22 entries imported')
+    assert.equal(initialCount, 23, 'Scenario 1: Exactly 23 entries imported')
 
     // =========================================================================
     // Scenario 2: Verify all dates and starting times against the attached PDF
     // =========================================================================
-    const all22 = await rows(
+    const all23 = await rows(
       'select import_key, title, entry_type, scheduled_date::text as date, start_time::text as time from schedule_entries order by scheduled_date, start_time nulls last, title'
     )
-    assert.equal(all22.length, 22)
+    assert.equal(all23.length, 23)
 
-    // Check specific known entries from PDF
-    const teamSitting = all22.find(e => e.import_key === 'schedule_20261128_team_sitting')
-    assert.ok(teamSitting)
-    assert.equal(teamSitting.date, '2026-11-28')
-    assert.equal(teamSitting.time, null) // Time not specified
+    // Check specific known entries from new PDF
+    const phase1Deadline = all23.find(e => e.import_key === 'schedule_20261130_first_phase_ends')
+    assert.ok(phase1Deadline)
+    assert.equal(phase1Deadline.date, '2026-11-30')
+    assert.equal(phase1Deadline.time, '23:30:00') // 11:30 PM
 
-    const entryDeadline = all22.find(e => e.import_key === 'schedule_20261129_entry_form_submission_deadline')
-    assert.ok(entryDeadline)
-    assert.equal(entryDeadline.date, '2026-11-29')
-    assert.equal(entryDeadline.time, '23:00:00') // 11:00 PM
-
-    const chess = all22.find(e => e.import_key === 'schedule_20261201_chess')
+    const chess = all23.find(e => e.import_key === 'schedule_20261201_chess')
     assert.ok(chess)
     assert.equal(chess.date, '2026-12-01')
-    assert.equal(chess.time, '21:00:00') // 9:00 PM
+    assert.equal(chess.time, '14:00:00') // 2:00 PM
 
-    const marathon = all22.find(e => e.import_key === 'schedule_20261209_marathon')
+    const marathon = all23.find(e => e.import_key === 'schedule_20261209_marathon')
     assert.ok(marathon)
     assert.equal(marathon.date, '2026-12-09')
     assert.equal(marathon.time, '06:30:00') // 6:30 AM
 
-    const athletics = all22.find(e => e.import_key === 'schedule_20261213_athletics')
+    const badminton = all23.find(e => e.import_key === 'schedule_20261211_badminton')
+    assert.ok(badminton)
+    assert.equal(badminton.date, '2026-12-11')
+    assert.equal(badminton.time, '16:00:00') // 4:00 PM
+
+    const restDay = all23.find(e => e.import_key === 'schedule_20261212_rest')
+    assert.ok(restDay)
+    assert.equal(restDay.date, '2026-12-12')
+    assert.equal(restDay.time, null)
+
+    const athletics = all23.find(e => e.import_key === 'schedule_20261213_athletics')
     assert.ok(athletics)
     assert.equal(athletics.date, '2026-12-13')
     assert.equal(athletics.time, null) // Time not specified
@@ -213,10 +218,10 @@ test('Schedule Management, Official Import and Realtime Programme Tracking (All 
     // Scenario 3: Verify repeated imports do not create duplicates
     // =========================================================================
     await pg.exec('reset role')
-    await sql('supabase/migrations/2026112904_schedule_management.sql')
+    await sql('supabase/migrations/2026113003_replace_official_schedule.sql')
     await as(admin)
     const countAfterReimport = await one('select count(*)::int from schedule_entries')
-    assert.equal(countAfterReimport, 22, 'Scenario 3: Re-import is idempotent, still 22 entries')
+    assert.equal(countAfterReimport, 23, 'Scenario 3: Re-import is idempotent, still 23 entries')
 
     // =========================================================================
     // Scenario 4: Add a new schedule entry
@@ -231,7 +236,7 @@ test('Schedule Management, Official Import and Realtime Programme Tracking (All 
     })
     assert.ok(createRes.success)
     const newId = createRes.id
-    assert.equal(await one('select count(*)::int from schedule_entries'), 23)
+    assert.equal(await one('select count(*)::int from schedule_entries'), 24)
 
     // =========================================================================
     // Scenario 5: Edit an existing entry
@@ -327,58 +332,56 @@ test('Schedule Management, Official Import and Realtime Programme Tracking (All 
     await asAnon()
     const pubData = await getScheduleRPC(false)
     assert.equal(pubData.visible, true)
-    assert.equal(pubData.entries.length, 22)
+    assert.equal(pubData.entries.length, 23)
     await as(admin)
 
     // =========================================================================
     // Scenario 11: Verify automatic Upcoming to Live Now transition
     // =========================================================================
     const chessEntryFull = (await rows("select * from schedule_entries where import_key = 'schedule_20261201_chess'"))[0]
-    // 1 Dec 2026, 9:00 PM IST is: 2026-12-01T21:00:00+05:30 (15:30:00 UTC)
-    const beforeChess = new Date('2026-12-01T15:29:00Z') // 8:59 PM IST
-    const atChess = new Date('2026-12-01T15:30:00Z') // 9:00 PM IST
-    const duringChess = new Date('2026-12-01T16:00:00Z') // 9:30 PM IST
+    // 1 Dec 2026, 2:00 PM IST is: 2026-12-01T14:00:00+05:30 (08:30:00 UTC)
+    const beforeChess = new Date('2026-12-01T08:29:00Z') // 1:59 PM IST
+    const atChess = new Date('2026-12-01T08:30:00Z') // 2:00 PM IST
+    const duringChess = new Date('2026-12-01T09:00:00Z') // 2:30 PM IST
 
     assert.equal(calculateEntryStatus(chessEntryFull, beforeChess), 'upcoming')
     assert.equal(calculateEntryStatus(chessEntryFull, atChess), 'live_now')
     assert.equal(calculateEntryStatus(chessEntryFull, duringChess), 'live_now')
 
     // =========================================================================
-    // Scenario 12: Verify simultaneous live programmes
-    // Scenario 13: Verify Chess and Plank become live together on 1 December at 9:00 PM
+    // Scenario 12: Verify Plank becomes live on 1 December at 9:00 PM
     // =========================================================================
     const plankEntryFull = (await rows("select * from schedule_entries where import_key = 'schedule_20261201_plank'"))[0]
-    const chessStatusAt9PM = calculateEntryStatus(chessEntryFull, atChess)
-    const plankStatusAt9PM = calculateEntryStatus(plankEntryFull, atChess)
-    assert.equal(chessStatusAt9PM, 'live_now', 'Chess is live at 9:00 PM')
-    assert.equal(plankStatusAt9PM, 'live_now', 'Plank is live at 9:00 PM')
+    const at9PM = new Date('2026-12-01T15:30:00Z') // 9:00 PM IST
+    assert.equal(calculateEntryStatus(plankEntryFull, at9PM), 'live_now', 'Plank is live at 9:00 PM')
 
     // =========================================================================
-    // Scenario 14: Verify the three simultaneous programmes on 7 December at 4:30 PM
-    // (Jersey Revealing, Push-up, Long Jump; then 5:00 PM High Jump joins)
+    // Scenario 14: Verify staggered programmes on 7 December
+    // (4:30 PM Long Jump, 5:30 PM High Jump, 9:00 PM Pushup; Jersey Revealing TBA)
     // =========================================================================
     const jersey = (await rows("select * from schedule_entries where import_key = 'schedule_20261207_jersey_revealing'"))[0]
-    const pushup = (await rows("select * from schedule_entries where import_key = 'schedule_20261207_push_up'"))[0]
+    const pushup = (await rows("select * from schedule_entries where import_key = 'schedule_20261207_pushup'"))[0]
     const longjump = (await rows("select * from schedule_entries where import_key = 'schedule_20261207_long_jump'"))[0]
     const highjump = (await rows("select * from schedule_entries where import_key = 'schedule_20261207_high_jump'"))[0]
 
     const time430PM = new Date('2026-12-07T11:00:00Z') // 4:30 PM IST
-    assert.equal(calculateEntryStatus(jersey, time430PM), 'live_now')
-    assert.equal(calculateEntryStatus(pushup, time430PM), 'live_now')
     assert.equal(calculateEntryStatus(longjump, time430PM), 'live_now')
-    assert.equal(calculateEntryStatus(highjump, time430PM), 'upcoming') // 5:00 PM event is upcoming
+    assert.equal(calculateEntryStatus(highjump, time430PM), 'upcoming') // 5:30 PM event is upcoming
+    assert.equal(calculateEntryStatus(pushup, time430PM), 'upcoming') // 9:00 PM event is upcoming
 
-    const time500PM = new Date('2026-12-07T11:30:00Z') // 5:00 PM IST
-    assert.equal(calculateEntryStatus(highjump, time500PM), 'live_now')
+    const time530PM = new Date('2026-12-07T12:00:00Z') // 5:30 PM IST
+    assert.equal(calculateEntryStatus(highjump, time530PM), 'live_now')
+
+    const time900PM = new Date('2026-12-07T15:30:00Z') // 9:00 PM IST
+    assert.equal(calculateEntryStatus(pushup, time900PM), 'live_now')
 
     // =========================================================================
     // Scenario 15: Verify programmes without starting times do not automatically become live
     // =========================================================================
-    const teamSittingFull = (await rows("select * from schedule_entries where import_key = 'schedule_20261128_team_sitting'"))[0]
-    const satMorning = new Date('2026-11-28T04:30:00Z') // 10:00 AM IST on 28 Nov
-    const sittingStatus = calculateEntryStatus(teamSittingFull, satMorning)
-    assert.equal(sittingStatus, 'scheduled_today_tba', 'Does not become live; shows scheduled today TBA')
-    assert.notEqual(sittingStatus, 'live_now')
+    const jerseyMorning = new Date('2026-12-07T04:30:00Z') // 10:00 AM IST on 7 Dec
+    const jerseyStatus = calculateEntryStatus(jersey, jerseyMorning)
+    assert.equal(jerseyStatus, 'scheduled_today_tba', 'Does not become live; shows scheduled today TBA')
+    assert.notEqual(jerseyStatus, 'live_now')
 
     // =========================================================================
     // Scenario 16: Verify programmes without ending times can be manually ended
@@ -401,9 +404,9 @@ test('Schedule Management, Official Import and Realtime Programme Tracking (All 
     // =========================================================================
     // Scenario 18: Verify deadline countdowns
     // =========================================================================
-    const entryDeadlineFull = (await rows("select * from schedule_entries where import_key = 'schedule_20261129_entry_form_submission_deadline'"))[0]
-    const deadlineTime = new Date('2026-11-29T17:30:00Z') // 11:00 PM IST
-    const beforeDeadline2h = new Date('2026-11-29T15:30:00Z') // 9:00 PM IST (2 hours before)
+    const entryDeadlineFull = (await rows("select * from schedule_entries where import_key = 'schedule_20261130_first_phase_ends'"))[0]
+    const deadlineTime = new Date('2026-11-30T18:00:00Z') // 11:30 PM IST
+    const beforeDeadline2h = new Date('2026-11-30T16:00:00Z') // 9:30 PM IST (2 hours before)
     const cd = formatCountdown(deadlineTime, beforeDeadline2h)
     assert.equal(cd.isExpired, false)
     assert.equal(cd.hours, 2)
@@ -416,7 +419,7 @@ test('Schedule Management, Official Import and Realtime Programme Tracking (All 
     assert.notEqual(deadlineStatusDuring, 'live_now')
     assert.equal(deadlineStatusDuring, 'deadline_approaching')
 
-    const afterDeadline = new Date('2026-11-29T17:31:00Z')
+    const afterDeadline = new Date('2026-11-30T18:01:00Z')
     const deadlineStatusAfter = calculateEntryStatus(entryDeadlineFull, afterDeadline)
     assert.equal(deadlineStatusAfter, 'deadline_reached')
     assert.notEqual(deadlineStatusAfter, 'live_now')
@@ -504,7 +507,7 @@ test('Schedule Management, Official Import and Realtime Programme Tracking (All 
     await asAnon()
     const restoredPub = await getScheduleRPC(false)
     assert.equal(restoredPub.visible, true)
-    assert.equal(restoredPub.entries.length, 22)
+    assert.equal(restoredPub.entries.length, 23)
 
     // =========================================================================
     // Scenario 26: Verify unauthorized users cannot modify schedules
@@ -537,11 +540,11 @@ test('Schedule Management, Official Import and Realtime Programme Tracking (All 
     // Scenario 28: Verify mobile responsiveness / summary statistics
     // =========================================================================
     const stats = getScheduleImportSummary(restoredPub.entries)
-    assert.equal(stats.total, 22)
-    assert.equal(stats.generalProgrammes, 4)
-    assert.equal(stats.deadlines, 3)
-    assert.equal(stats.missingTiming, 3) // Team Sitting, Logo Reveal, Athletics
-    assert.equal(stats.unmatchedReferences, 3) // Cricket, Penalty Shootout, Athletics
+    assert.equal(stats.total, 23)
+    assert.equal(stats.generalProgrammes, 2) // Jersey Revealing, Rest Day
+    assert.equal(stats.deadlines, 6)
+    assert.equal(stats.missingTiming, 3) // Jersey Revealing, Rest Day, Athletics
+    assert.equal(stats.unmatchedReferences, 3) // Cricket & Stump throw, Shoot out & Football, Athletics
 
     // =========================================================================
     // Scenario 29: Verify existing application features remain functional

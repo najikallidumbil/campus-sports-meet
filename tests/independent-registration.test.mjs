@@ -524,7 +524,7 @@ test('Independent Event Registration Controls (Mandatory Tests A through J)', as
 
   // Verify schedule entries still exist and are unharmed
   const scheduleCount = (await rows('select count(*) c from schedule_entries'))[0].c
-  assert.equal(Number(scheduleCount), 22, 'All 22 schedule entries must be preserved')
+  assert.equal(Number(scheduleCount), 23, 'All 23 schedule entries must be preserved')
 
   // Verify individual awards function works
   const awardsResult = await rows('select individual_awards(false) a')

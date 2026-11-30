@@ -231,20 +231,20 @@ export default function ScheduleAdmin({data, events}: Props) {
 
           <div className="overview-import-summary panel">
             <h3>Official Schedule Import Summary</h3>
-            <p>Import Status: <strong>Idempotent · 22 of 22 Official Entries Present</strong></p>
+            <p>Import Status: <strong>Idempotent · 23 of 23 Official Entries Present</strong></p>
             <div className="import-stat-grid">
               <div><span>Total Entries:</span> <b>{summary.importStats.total}</b></div>
               <div><span>Sports Competitions:</span> <b>{summary.importStats.matchedEvents}</b></div>
-              <div><span>General Programmes:</span> <b>{summary.importStats.generalProgrammes}</b></div>
+              <div><span>General / Rest:</span> <b>{summary.importStats.generalProgrammes}</b></div>
               <div><span>Deadlines:</span> <b>{summary.importStats.deadlines}</b></div>
               <div><span>Timing TBA:</span> <b>{summary.importStats.missingTiming}</b></div>
               <div><span>Unmatched / Flagged for Review:</span> <b>{summary.importStats.unmatchedReferences}</b></div>
             </div>
             <div className="import-notes">
               <small>
-                • <strong>Cricket & Stump Throw:</strong> Stump Throw is linked; Cricket is preserved as schedule title and flagged for review.
+                • <strong>Cricket & Stump throw:</strong> Stump Throw is linked; Cricket is preserved as schedule title and flagged for review.
                 <br />
-                • <strong>Football & Penalty Shootout:</strong> Football is linked; Penalty Shootout is preserved as schedule title and flagged for review.
+                • <strong>Shoot out & Football:</strong> Football is linked; Shoot out is preserved as schedule title and flagged for review.
                 <br />
                 • <strong>Athletics (13 Dec):</strong> Encompasses track & field disciplines; event links pending Super Admin confirmation.
               </small>
