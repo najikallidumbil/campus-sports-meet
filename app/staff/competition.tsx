@@ -13,7 +13,7 @@ export function EventForm({event,submit}:{event?:SportEvent;submit:Submit}){
  {event&&<Hidden name="event_id" value={event.id}/>}
  <label>Event name<input required name="name" maxLength={80} defaultValue={event?.name}/></label>
  <label>Category<select name="category" value={category} onChange={e=>setCategory(e.target.value as Category)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
- {category!=='C'&&<Limit key={category} name="team_limit" label="Participants per team" value={event?.category===category?event.team_limit:(category==='A'?2:3)}/>}
+ {category!=='C'&&<Limit key={category} name="team_limit" label="Participants per team" value={event?.category===category?event.team_limit:2}/>}
  {category==='C'&&<>
    <Limit name="group_size" label="Students per group" value={event?.group_size}/>
    <label>Maximum groups per team

@@ -46,7 +46,7 @@ test('draw permissions, fair brackets, drafts, revision approval and progression
  await login(admin)
  for(const team of [1,2,3]){
    const students=await rows("insert into students(name,team_id) select 'Player '||n,$1 from generate_series(1,11)n returning id",[team])
-   for(const s of students.slice(0,3))await meet('entry',{event_id:chess,team_id:team,members:[s.id]})
+   for(const s of students.slice(0,2))await meet('entry',{event_id:chess,team_id:team,members:[s.id]})
    for(const s of students.slice(0,team===3?1:2))await meet('entry',{event_id:arm,team_id:team,members:[s.id]})
    await meet('entry',{event_id:football,team_id:team,members:students.slice(0,10).map(s=>s.id)})
  }
@@ -60,13 +60,13 @@ test('draw permissions, fair brackets, drafts, revision approval and progression
  await login(operator)
  await draw('generate',chess)
  const directory=await scalar('select draw_directory()')
- assert.equal(directory.find(e=>e.id===chess).count,9)
+ assert.equal(directory.find(e=>e.id===chess).count,6)
  assert.ok(directory.every(e=>e.entries===undefined))
  let v=(await desk(chess)).working
  const prelim=v.matches.filter(m=>m.round==='Preliminary')
- assert.equal(prelim.length,8)
- assert.equal(prelim.filter(m=>!m.b).length,7)
- assert.equal(new Set(prelim.flatMap(m=>[m.a,m.b]).filter(Boolean)).size,9)
+ assert.equal(prelim.length,4)
+ assert.equal(prelim.filter(m=>!m.b).length,2)
+ assert.equal(new Set(prelim.flatMap(m=>[m.a,m.b]).filter(Boolean)).size,6)
  const pairing=prelim.find(m=>m.b)
  const team=id=>v.roster.find(r=>r.id===id).team_id
  assert.notEqual(team(pairing.a),team(pairing.b))

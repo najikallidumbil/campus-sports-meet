@@ -35,12 +35,13 @@ Categories A and B are individual and C is team-based. Initial podium points are
 
 ## Registration policy
 
-Each team has two places per A event and three per B event by default. With three existing teams this gives six and nine places respectively.
+Each team has two places per Category A event, three places for Sudoku and Category B Swimming events (Swimming Freestyle, Swimming Backstroke), and two places for all other Category B events by default.
 
-### Category C Multi-Group Rules (Football & Volleyball)
+### Category C Multi-Group Rules (Football, Volleyball & Badminton)
 - **Football:** Category C, Group size: 10 students, max 2 groups per main team (Group A and Group B), max 20 distinct students per main team, up to 6 groups across all 3 teams.
 - **Volleyball:** Category C, Group size: 8 students, max 2 groups per main team (Group A and Group B), max 16 distinct students per main team, up to 6 groups across all 3 teams.
-- **Other Category C events:** Unaltered. Exactly one group per team (Tug of War: 8, 4×100m Relay: 4, 4×200m Relay: 4, Relay Swimming: 4, Badminton Doubles: 2).
+- **Badminton (Doubles):** Category C, Group size: 2 students, max 2 groups per main team (Group A and Group B), max 4 distinct students per main team, up to 6 groups across all 3 teams.
+- **Other Category C events:** Unaltered. Exactly one group per team (Tug of War: 8, 4×100m Relay: 4, 4×200m Relay: 4, Relay Swimming: 4).
 - **Single Event Records:** Football and Volleyball remain single event records in `events` (do NOT create Football A/B or Volleyball A/B as separate events).
 - **Strict Duplicate Prevention:** A student registered in Group A cannot join Group B of the same event (enforced at frontend, backend, and DB level). A student CAN participate in both Football and Volleyball. If removed from Group A, the student immediately becomes eligible for Group B.
 - **Confirmed Overall Championship Scoring:** Both groups from the same parent team are independently eligible to win positions and contribute their Category C points (1st: 30 pts, 2nd: 20 pts, 3rd: 10 pts) to the parent team's total. E.g., 1st + 3rd = 40 pts, 1st + 2nd = 50 pts, 2nd + 3rd = 30 pts. Maximum points a team can earn from one event is 50 pts.
