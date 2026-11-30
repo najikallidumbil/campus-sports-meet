@@ -12,7 +12,8 @@ export default function ResultCard({event,results,teams}:{event:Pick<PublicEvent
  return <article className="race-card"><div className="race-heading"><small>Category {event.category} / {group?'Group':'Individual'}</small><h3>{event.name}</h3></div>
  <div className="finishers">{results.map(r=>{
  const team=teams.find(t=>t.id===r.team_id)
- const name=(group?team?.name:r.winners[0]?.name)||team?.name||'Winner'
+ const groupTeamName=team?.name ? (r.group_label ? `${team.name} — Group ${r.group_label}` : team.name) : undefined
+ const name=(group?groupTeamName:r.winners[0]?.name)||team?.name||'Winner'
  return <section className={'finisher medal-'+r.place} key={r.entry_id} style={{'--team-accent':team?.color??'var(--teal)'} as CSSProperties}>
  <b className="finish-number" aria-hidden="true">{r.place?String(r.place).padStart(2,'0'):'—'}</b><small>{['Official award','Gold · 1st','Silver · 2nd','Bronze · 3rd'][r.place??0]}</small>
  <Avatar name={name} src={group?team?.logo_url:r.winners[0]?.photo}/>

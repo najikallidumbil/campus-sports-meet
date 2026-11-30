@@ -9,5 +9,5 @@ export default function TeamEditor({data,event,team,logout}:{data?:Dashboard;eve
  if(!data||!event||!team)return null
  const entries=data.entries.filter(r=>r.event_id===event.id),members=data.members.filter(m=>m.event_id===event.id)
  return <fieldset className="competition" disabled={busy}>{notice&&<p role="status">{notice}</p>}<Registration key={JSON.stringify([members,entries])} data={data} event={event} team={team} submit={submit}/>
- {registrationOpen(data,event)&&entries.map(r=><form className="inline" key={r.id} onSubmit={e=>submit(e,'withdraw')}><input type="hidden" name="id" value={r.id}/><button>Withdraw {data.students.find(s=>s.id===r.student_id)?.name??'group'}</button></form>)}</fieldset>
+ {registrationOpen(data,event)&&entries.map(r=><form className="inline" key={r.id} onSubmit={e=>submit(e,'withdraw')}><input type="hidden" name="id" value={r.id}/><button>Withdraw {data.students.find(s=>s.id===r.student_id)?.name??((event.max_groups ?? 1) > 1 && r.group_label ? `Group ${r.group_label}` : 'group')}</button></form>)}</fieldset>
 }

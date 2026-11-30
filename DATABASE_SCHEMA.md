@@ -104,3 +104,17 @@ Migration 2026112904 introduces schedule management and live programme tracking:
 - Read policy: Authenticated staff and anonymous users can only select published records (`is_published = true`) where `show_public_schedule = true`. Super Admin can select all records.
 - Write policy: INSERT, UPDATE, DELETE strictly restricted to `sports_admin()`. Deleting a schedule entry cascades only to `schedule_entry_events` and NEVER deletes events, entries, results, or students.
 - `public.schedule_command(action text, payload jsonb)`: Advisory locked (`pg_advisory_xact_lock(26112904)`) security definer function for atomic schedule administration, import, draft staging, publication, manual overrides, and audit trail generation.
+
+## Multi-Group Registration Schema Invariants (Football & Volleyball)
+- `events`:
+  - `max_groups integer not null default 1 check(max_groups in (1, 2))`: Football = 2, Volleyball = 2; other events = 1.
+  - `group_size`: Football = 10, Volleyball = 8.
+- `entries`:
+  - `group_label text not null default 'A' check(group_label in ('A', 'B'))`.
+  - Unique index: `entries(event_id, team_id, group_label) where kind = 'team'`.
+  - Invariant: if `events.max_groups = 1`, `group_label` must be `'A'`.
+- `entry_members`:
+  - Primary key: `(event_id, student_id)`. Ensures that a student cannot be in both Group A and Group B of the same event.
+- `awards` & `draft_places`:
+  - Placements reference `entry_id uuid references public.entries(id)`.
+  - Parent team points accumulate per parent `team_id` without deduplicating different group placements.

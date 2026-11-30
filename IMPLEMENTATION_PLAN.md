@@ -60,3 +60,31 @@ Release against backward-compatible schema changes first. Rehearse application r
    - Run full test suite (`npm test`) and typecheck (`npm run typecheck`).
    - Run production build (`npm run build`).
    - Launch application and capture desktop & mobile screenshots across all views.
+
+## Football & Volleyball Multiple Group Registration System Plan
+
+1. **Database Schema & Constraints:**
+   - Migration `2026113001_multi_group_registration.sql`.
+   - Add `max_groups` to `events` (default 1, Football=2, Volleyball=2, Football group_size=10, Volleyball group_size=8).
+   - Update default trigger `event_registration_defaults()`.
+   - Add `group_label` to `entries` (default 'A').
+   - Replace unique index `one_team_group_per_event` with `one_team_group_per_event_and_label`.
+   - Update `meet_command_before_participation` to accept `group_label`, enforce `max_groups`, and validate group sizes.
+   - Update `sports_draw.roster` to return `group_label` and competitor name "Team — Group A/B".
+   - Update `sports_draw.generate` opening round clash avoidance.
+2. **Backend API & Type Definitions:**
+   - Update `lib/types.ts` for `SportEvent.max_groups` and `Entry.group_label`.
+   - Update `app/api/manage/route.ts` to pass `group_label`.
+3. **Team Manager Registration UI:**
+   - In `app/staff/registration.tsx` and `app/staff/team-portal.tsx`:
+     - Render Group A and Group B sections/tabs for multi-group events.
+     - Student selection indicates and prevents selecting students already registered in the other group ("Already registered in Group A").
+     - Independent group saving, completion tracking, and management.
+4. **Super Admin Management & Scoring:**
+   - Admin view displays both groups with status, member counts, and details.
+   - Result Desk displays and allows selecting "Team — Group A" and "Team — Group B" on podium.
+   - Championship calculations aggregate both group points to the parent team.
+   - Tie-break points assign to actual members of placing group.
+5. **Testing & Verification:**
+   - Automated tests in `tests/multi-group-registration.test.mjs` covering all 20 mandatory scenarios.
+   - Run `npm test` and `npm run build`.

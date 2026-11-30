@@ -1,25 +1,39 @@
 begin;
-alter table public.meet_settings add column opens_at timestamptz, add column closes_at timestamptz, add check(opens_at<closes_at);
-alter table public.scoring_rules add column registration_open boolean not null default true,
- add column opens_at timestamptz, add column closes_at timestamptz, add check(opens_at<closes_at);
-alter table public.events add column opens_at timestamptz, add column closes_at timestamptz, add check(opens_at<closes_at);
+alter table public.meet_settings add column if not exists opens_at timestamptz, add column if not exists closes_at timestamptz;
+alter table public.scoring_rules add column if not exists registration_open boolean not null default true,
+ add column if not exists opens_at timestamptz, add column if not exists closes_at timestamptz;
+alter table public.events add column if not exists opens_at timestamptz, add column if not exists closes_at timestamptz;
+
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'meet_settings_opens_at_check') then
+    alter table public.meet_settings add constraint meet_settings_opens_at_check check(opens_at is null or closes_at is null or opens_at<closes_at);
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'scoring_rules_opens_at_check') then
+    alter table public.scoring_rules add constraint scoring_rules_opens_at_check check(opens_at is null or closes_at is null or opens_at<closes_at);
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'events_opens_at_check') then
+    alter table public.events add constraint events_opens_at_check check(opens_at is null or closes_at is null or opens_at<closes_at);
+  end if;
+end $$;
+
 grant select(opens_at,closes_at) on public.events to authenticated;
-create view public.registration_controls with(security_invoker=true) as
+create or replace view public.registration_controls with(security_invoker=true) as
  select 'global'::text scope,'meet'::text target,registration_open,opens_at,closes_at from public.meet_settings
  union all select 'category',category,registration_open,opens_at,closes_at from public.scoring_rules
  union all select 'event',id::text,registration_open,opens_at,closes_at from public.events;
 revoke all on public.registration_controls from public,anon,authenticated;
 grant select on public.registration_controls to authenticated;
 
-create table public.registration_audit (
+create table if not exists public.registration_audit (
  id bigint generated always as identity primary key,actor uuid,scope text not null,target text not null,
  action text not null,details jsonb not null,recorded_at timestamptz not null default clock_timestamp()
 );
 alter table public.registration_audit enable row level security;
 revoke all on public.registration_audit from public,anon,authenticated;
 grant select on public.registration_audit to authenticated;
+drop policy if exists admin_registration_history on public.registration_audit;
 create policy admin_registration_history on public.registration_audit for select using(public.sports_admin());
-create function public.log_registration_control() returns trigger language plpgsql set search_path='' as $$
+create or replace function public.log_registration_control() returns trigger language plpgsql set search_path='' as $$
 declare target_id text;
 begin
  target_id:=case tg_argv[0] when 'global' then 'meet' when 'category' then to_jsonb(new)->>'category' else to_jsonb(new)->>'id' end;
@@ -30,12 +44,18 @@ begin
  'old_start',old.opens_at,'new_start',new.opens_at,'old_end',old.closes_at,'new_end',new.closes_at));
  return new;
 end $$;
+
+drop trigger if exists log_registration on public.meet_settings;
 create trigger log_registration after update on public.meet_settings for each row
  when ((old.registration_open,old.opens_at,old.closes_at) is distinct from (new.registration_open,new.opens_at,new.closes_at))
  execute function public.log_registration_control('global');
+
+drop trigger if exists log_registration on public.scoring_rules;
 create trigger log_registration after update on public.scoring_rules for each row
  when ((old.registration_open,old.opens_at,old.closes_at) is distinct from (new.registration_open,new.opens_at,new.closes_at))
  execute function public.log_registration_control('category');
+
+drop trigger if exists log_registration on public.events;
 create trigger log_registration after update on public.events for each row
  when ((old.registration_open,old.opens_at,old.closes_at) is distinct from (new.registration_open,new.opens_at,new.closes_at))
  execute function public.log_registration_control('event');
@@ -56,22 +76,25 @@ begin
     where scope=case when command='global_registration' then 'global' else payload->>'scope' end
     and target=case when command='global_registration' then 'meet' else payload->>'target' end;
    if not found then raise exception 'Unknown registration scope'; end if;
-   new_open:=coalesce((payload->>'registration_open')::boolean,control.registration_open);
+   new_open:=coalesce(nullif(payload->>'registration_open','')::boolean,control.registration_open);
    start_at:=control.opens_at; end_at:=control.closes_at;
    if payload ? 'opens_at' then start_at:=nullif(payload->>'opens_at','')::timestamp at time zone 'Asia/Kolkata'; end if;
    if payload ? 'closes_at' then end_at:=nullif(payload->>'closes_at','')::timestamp at time zone 'Asia/Kolkata'; end if;
-   if end_at<=start_at then raise exception 'Closing time must be after opening time'; end if;
-   if payload ? 'registration_open' and new_open and end_at<=clock_timestamp() then
-     raise exception 'Extend or remove the expired closing time before reopening'; end if;
+   if (payload ? 'opens_at' or payload ? 'closes_at') and start_at is not null and end_at is not null and end_at<=start_at then
+     raise exception 'Closing time must be after opening time';
+   end if;
+   if payload ? 'registration_open' and new_open and end_at is not null and end_at<=clock_timestamp() then
+     raise exception 'Extend or remove the expired closing time before reopening';
+   end if;
    if control.scope='global' then
-     update public.meet_settings set registration_open=new_open,opens_at=start_at,closes_at=end_at;
+     update public.meet_settings set registration_open=new_open,opens_at=start_at,closes_at=end_at where singleton = true;
    elsif control.scope='category' then
      update public.scoring_rules set registration_open=new_open,opens_at=start_at,closes_at=end_at where category=control.target;
    else
      update public.events set registration_open=new_open,opens_at=start_at,closes_at=end_at where id=control.target::uuid;
    end if;
  elsif command='settings' then
-   update public.meet_settings set student_limit=nullif(payload->>'student_limit','')::integer;
+   update public.meet_settings set student_limit=nullif(payload->>'student_limit','')::integer where singleton = true;
  elsif command='rules' then
    update public.scoring_rules set first_points=(payload->>'first_points')::int, second_points=(payload->>'second_points')::int,
     third_points=(payload->>'third_points')::int where category=payload->>'category';

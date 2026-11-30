@@ -213,10 +213,12 @@ begin
  if action in ('visibility_on', 'visibility_off', 'visibility') then
    is_vis := (action = 'visibility_on' or expected in ('true', 'on', '1'));
    update sports_honours.announcement set
-     public_leaderboard = is_vis,
-     leaderboard_updated_at = now();
+      public_leaderboard = is_vis,
+      leaderboard_updated_at = now()
+    where singleton = true;
    update public.meet_settings set
-     show_public_individual_leaderboard = is_vis;
+      show_public_individual_leaderboard = is_vis
+    where singleton = true;
    insert into sports_honours.history(action, actor, snapshot)
      values(case when is_vis then 'visibility_on' else 'visibility_off' end, auth.uid(), jsonb_build_object('public_leaderboard', is_vis));
    return jsonb_build_object('saved', true, 'public_leaderboard', is_vis);
@@ -232,11 +234,11 @@ begin
    if calc->>'unfinished'<>'0' or calc->>'corrections'<>'0' then
      raise exception 'Publish the outstanding required event results first';
    end if;
-   update sports_honours.announcement set official=candidate, draft=null, review=false;
+   update sports_honours.announcement set official=candidate, draft=null, review=false where singleton = true;
  elsif action='draft' then
-   update sports_honours.announcement set draft=candidate;
+   update sports_honours.announcement set draft=candidate where singleton = true;
  elsif action='unpublish' then
-   update sports_honours.announcement set official=null, review=false;
+   update sports_honours.announcement set official=null, review=false where singleton = true;
  else
    raise exception 'Invalid award action';
  end if;
@@ -251,12 +253,12 @@ declare
  prior jsonb;
  calc jsonb;
 begin
- update sports_honours.announcement set leaderboard_updated_at = now();
+ update sports_honours.announcement set leaderboard_updated_at = now() where singleton = true;
  select official into prior from sports_honours.announcement;
  if prior is not null then
    calc:=sports_honours.calculate(false);
    if calc->>'unfinished'<>'0' or prior->>'student_id' is distinct from calc->'candidate'->>'student_id' then
-     update sports_honours.announcement set official=null, review=true;
+     update sports_honours.announcement set official=null, review=true where singleton = true;
      insert into sports_honours.history(action, actor, snapshot) values('review', auth.uid(), prior);
    end if;
  end if;

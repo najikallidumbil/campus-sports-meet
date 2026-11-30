@@ -3,7 +3,12 @@ import {useRef,useState} from 'react'
 import {resolveSlot,type Bracket,type Match,type Opponent} from '@/lib/fixtures'
 import {Avatar} from '../result-card'
 export function entryName(entry:Opponent,group:boolean){
- return group?entry.team:(entry.members[0]?.name??entry.team)
+ if(group){
+   return entry.group_label && !entry.team.includes('Group')
+     ? `${entry.team} — Group ${entry.group_label}`
+     : entry.team
+ }
+ return entry.members[0]?.name ?? entry.team
 }
 export function slotText(slot:string|null,bracket:Bracket,group:boolean){
  if(!slot)return 'Bye'

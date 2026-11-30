@@ -26,8 +26,10 @@ export async function service<T>(path: string, token?: string, method = 'GET', b
   if (!response.ok) {
     const messages: Record<number,string> = {401:'Sign in again.',403:'Access denied.',409:'Check for a duplicate or a dependent registration.'}
     const detail = await response.json().catch(()=>null)
-    if(detail?.code==='P0001') throw new SportsError(400,detail.message)
-    throw new SportsError(response.status, messages[response.status] ?? 'The sports service could not accept this request.',detail?.code)
+    console.error(`[SPORTS SERVICE ERROR] ${method} ${path} (${response.status}):`, detail)
+    if (detail?.code === 'P0001') throw new SportsError(400, detail.message, detail.code)
+    const errMessage = detail?.message || detail?.details || detail?.hint || messages[response.status] || 'The sports service could not accept this request.'
+    throw new SportsError(response.status, errMessage, detail?.code)
   }
   return response.json()
 }
@@ -71,7 +73,7 @@ export async function dashboard(context?:Awaited<ReturnType<typeof session>>): P
   try {
   const [teams,students,events,entries,members,rules,settings,drafts,awards,controls] = await Promise.all([
     db<Team[]>('teams?order=id'),all<Student>('students?order=name,id'+filter),
-    db<SportEvent[]>(staff.role==='admin'?'admin_result_events?order=name':'events?select=id,name,category,kind,team_limit,group_size,registration_open&order=name'),all<Entry>('entries?order=id'+filter),
+    db<SportEvent[]>(staff.role==='admin'?'admin_result_events?order=name':'events?select=id,name,category,kind,team_limit,group_size,max_groups,registration_open&order=name'),all<Entry>('entries?order=id'+filter),
     all<Member>('entry_members?order=event_id,student_id'+filter),db<Rule[]>('scoring_rules?order=category'),
     db<{student_limit:number|null;registration_open:boolean}[]>('meet_settings?select=student_limit,registration_open'),
     staff.role==='admin'?db<Place[]>('draft_places?select=*'):[],

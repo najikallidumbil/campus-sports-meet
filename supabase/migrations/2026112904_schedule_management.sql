@@ -337,7 +337,7 @@ begin
       show_schedule_live = coalesce((payload->>'show_schedule_live')::boolean, show_schedule_live),
       show_schedule_next = coalesce((payload->>'show_schedule_next')::boolean, show_schedule_next),
       show_schedule_deadlines = coalesce((payload->>'show_schedule_deadlines')::boolean, show_schedule_deadlines),
-      show_public_schedule = coalesce((payload->>'show_public_schedule')::boolean, show_public_schedule);
+      show_public_schedule = coalesce((payload->>'show_public_schedule')::boolean, show_public_schedule) where singleton = true;
 
     insert into public.schedule_audit(actor, action, payload)
     values (v_actor.id, 'visibility_changed', payload);

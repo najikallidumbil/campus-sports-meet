@@ -1,6 +1,6 @@
 export type DrawRole='admin'|'DRAW_ADMIN'|'ROTATE'|'RELOGIN'
 export interface DrawMember {id?:string;name:string;photo:string|null}
-export interface Opponent {id:string;team_id:number;team:string;logo:string|null;color:string|null;members:DrawMember[]}
+export interface Opponent {id:string;team_id:number;team:string;logo:string|null;color:string|null;group_label?:'A'|'B'|null;members:DrawMember[]}
 export interface Match {n:number;round:string;a:string;b:string|null}
 export type Outcomes=Record<string,{winner:string;loser:string}>
 export interface Bracket {id:string;format:'knockout'|'league';matches:Match[];roster:Opponent[];outcomes:Outcomes;published_at:string|null}

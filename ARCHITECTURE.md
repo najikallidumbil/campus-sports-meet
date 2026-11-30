@@ -77,3 +77,18 @@ Reviewed snapshot cf5d3b6744dae9e8aaccb0a7539252db92e391f6. Findings below descr
 | Captain team withdrawal in the events page removes every null-student row for the team/event and updates local state before checking success | Multiple squads can be removed together, or the screen can show a withdrawal the database rejected | Withdraw by entry ID, verify the affected row and refresh confirmed state |
 | The public results route treats a positive net score as evidence of results and assigns rank by array index | A published zero-point meet uses the hard-coded default order. Equal totals receive different ranks without a sporting tie-break | Track publication explicitly and apply organizer-approved tie rules |
 
+
+## Football & Volleyball Multi-Group Architecture
+1. **Dynamic Group Limits & Sizing:**
+   - `events` holds `max_groups integer not null default 1 check(max_groups in (1, 2))`.
+   - Football and Volleyball configure `max_groups = 2`, with `group_size = 10` (Football) and `group_size = 8` (Volleyball). All other Category C events maintain `max_groups = 1`.
+2. **Group Entity & Uniqueness:**
+   - `entries` table stores `group_label text not null default 'A' check(group_label in ('A', 'B'))`.
+   - Unique constraint `(event_id, team_id, group_label)` ensures each parent team can have at most one Group A and one Group B per event. Events with `max_groups = 1` enforce `group_label = 'A'`.
+   - Unique student constraint: `entry_members(event_id, student_id)` composite primary key guarantees in PostgreSQL engine that no student can be registered in both Group A and Group B of the same event.
+3. **Draws, Knockouts & Progression:**
+   - Up to 6 groups compete per event. `sports_draw.roster` formats multi-group entries as `t.name || ' — Group ' || r.group_label` with distinct `entry_id` as entrant tokens.
+   - Bracket generation (`sports_draw.generate`) avoids pairing Group A and Group B of the same parent team in the opening round where width permits.
+4. **Scoring Invariant:**
+   - Both groups from the same parent team accumulate Category C placement points (1st: 30, 2nd: 20, 3rd: 10) into the parent team's total in the Overall Championship.
+   - Tie-break points (3/2/1) are restricted strictly to students who are members of that specific placing group entry.

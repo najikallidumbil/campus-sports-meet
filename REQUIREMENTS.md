@@ -35,7 +35,20 @@ Categories A and B are individual and C is team-based. Initial podium points are
 
 ## Registration policy
 
-Each team has two places per A event and three per B event by default. With three existing teams this gives six and nine places respectively. A team may enter one group per C event. Relay groups have four players, Tug of War eight, Football eleven, Volleyball six and Badminton (Doubles) two. Save incomplete groups privately and score only finalized entries. Meet-wide registration closure takes precedence over event settings. Student event limits remain optional.
+Each team has two places per A event and three per B event by default. With three existing teams this gives six and nine places respectively.
+
+### Category C Multi-Group Rules (Football & Volleyball)
+- **Football:** Category C, Group size: 10 students, max 2 groups per main team (Group A and Group B), max 20 distinct students per main team, up to 6 groups across all 3 teams.
+- **Volleyball:** Category C, Group size: 8 students, max 2 groups per main team (Group A and Group B), max 16 distinct students per main team, up to 6 groups across all 3 teams.
+- **Other Category C events:** Unaltered. Exactly one group per team (Tug of War: 8, 4×100m Relay: 4, 4×200m Relay: 4, Relay Swimming: 4, Badminton Doubles: 2).
+- **Single Event Records:** Football and Volleyball remain single event records in `events` (do NOT create Football A/B or Volleyball A/B as separate events).
+- **Strict Duplicate Prevention:** A student registered in Group A cannot join Group B of the same event (enforced at frontend, backend, and DB level). A student CAN participate in both Football and Volleyball. If removed from Group A, the student immediately becomes eligible for Group B.
+- **Confirmed Overall Championship Scoring:** Both groups from the same parent team are independently eligible to win positions and contribute their Category C points (1st: 30 pts, 2nd: 20 pts, 3rd: 10 pts) to the parent team's total. E.g., 1st + 3rd = 40 pts, 1st + 2nd = 50 pts, 2nd + 3rd = 30 pts. Maximum points a team can earn from one event is 50 pts.
+- **Overall Championship Leaderboard:** Continues displaying ONLY the 3 main teams (all points aggregate under the parent team).
+- **Individual Championship Tie-Breaks:** Tie-break points (1st: 3 pts, 2nd: 2 pts, 3rd: 1 pt) are awarded ONLY to actual registered members of the winning group.
+- **Draws & Fixtures:** Up to 6 competing groups per event. Competitor labels: "Team Name — Group A" and "Team Name — Group B". Both groups can progress independently and can compete against each other if bracket progression requires.
+
+Save incomplete groups privately and score only finalized entries. Meet-wide registration closure takes precedence over event settings. Student event limits remain optional.
 
 ## Result publication
 

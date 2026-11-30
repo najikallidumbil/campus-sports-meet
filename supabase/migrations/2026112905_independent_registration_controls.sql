@@ -35,17 +35,20 @@ begin
     where scope=case when command='global_registration' then 'global' else payload->>'scope' end
     and target=case when command='global_registration' then 'meet' else payload->>'target' end;
    if not found then raise exception 'Unknown registration scope'; end if;
-   new_open:=coalesce((payload->>'registration_open')::boolean,control.registration_open);
+   new_open:=coalesce(nullif(payload->>'registration_open','')::boolean,control.registration_open);
    start_at:=control.opens_at; end_at:=control.closes_at;
    if payload ? 'opens_at' then start_at:=nullif(payload->>'opens_at','')::timestamp at time zone 'Asia/Kolkata'; end if;
    if payload ? 'closes_at' then end_at:=nullif(payload->>'closes_at','')::timestamp at time zone 'Asia/Kolkata'; end if;
-   if end_at<=start_at then raise exception 'Closing time must be after opening time'; end if;
-   if payload ? 'registration_open' and new_open and end_at<=clock_timestamp() then
-     raise exception 'Extend or remove the expired closing time before reopening'; end if;
+   if (payload ? 'opens_at' or payload ? 'closes_at') and start_at is not null and end_at is not null and end_at<=start_at then
+     raise exception 'Closing time must be after opening time';
+   end if;
+   if payload ? 'registration_open' and new_open and end_at is not null and end_at<=clock_timestamp() then
+     raise exception 'Extend or remove the expired closing time before reopening';
+   end if;
 
    -- Independent updates: updating one scope MUST NEVER affect other scopes
    if control.scope='global' then
-     update public.meet_settings set registration_open=new_open,opens_at=start_at,closes_at=end_at;
+     update public.meet_settings set registration_open=new_open,opens_at=start_at,closes_at=end_at where singleton = true;
    elsif control.scope='category' then
      update public.scoring_rules set registration_open=new_open,opens_at=start_at,closes_at=end_at where category=control.target;
    else
@@ -60,7 +63,7 @@ begin
    if actor.role<>'admin' then raise exception 'Access denied'; end if;
    new_open:=coalesce((payload->>'registration_open')::boolean, true);
    if payload->>'mode' = 'all' then
-     update public.events set registration_open=new_open;
+     update public.events set registration_open=new_open where id is not null;
      insert into public.registration_audit(actor,scope,target,action,details)
        values(actor.id,'event','all',case when new_open then 'bulk_open' else 'bulk_close' end,jsonb_build_object('mode','all','open',new_open));
    elsif payload->>'mode' = 'category' then
@@ -82,7 +85,7 @@ begin
    end if;
 
  elsif command='settings' then
-   update public.meet_settings set student_limit=nullif(payload->>'student_limit','')::integer;
+   update public.meet_settings set student_limit=nullif(payload->>'student_limit','')::integer where singleton = true;
  elsif command='rules' then
    update public.scoring_rules set first_points=(payload->>'first_points')::int, second_points=(payload->>'second_points')::int,
     third_points=(payload->>'third_points')::int where category=payload->>'category';

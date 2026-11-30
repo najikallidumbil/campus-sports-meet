@@ -20,6 +20,7 @@ import StaffLogin from './workspace'
 import {getSchedule} from '@/lib/schedule-server'
 import ScheduleView from '../schedule/schedule-view'
 import type {Params} from '@/lib/admin-data'
+import EventRegistry from './event-registry'
 const items=[['','Dashboard'],['team','My Team'],['students','Students'],['register','Event Registration'],['registrations','My Registrations'],['schedule','Published Schedule'],['fixtures','Draws & Fixtures'],['results','Published Results'],['leaderboard','Overall Leaderboard'],['awards','Individual Awards'],['profile','Profile and Settings']]
 export default async function TeamPortal({section='',q={}}:{section?:string;q?:Params}){
  if(!items.some(([slug])=>slug===section))notFound()
@@ -67,37 +68,45 @@ export default async function TeamPortal({section='',q={}}:{section?:string;q?:P
  }
  const selected=uuid(q.event)?q.event:undefined
  const [events,entries,members,controls]=await Promise.all([
- db<SportEvent[]>('events?select=id,name,kind,category,registration_open,team_limit,group_size&order=name'+(selected?'&id=eq.'+selected:'')),
- paged<Entry>('entries?select=id,student_id,event_id,team_id,is_draft&'+scope+'&order=id'+(selected?'&event_id=eq.'+selected:'')),
+ db<SportEvent[]>('events?select=id,name,kind,category,registration_open,team_limit,group_size,max_groups&order=name'+(selected?'&id=eq.'+selected:'')),
+ paged<Entry>('entries?select=id,student_id,event_id,team_id,is_draft,group_label&'+scope+'&order=id'+(selected?'&event_id=eq.'+selected:'')),
  paged<Member>('entry_members?select=entry_id,student_id,event_id,team_id&'+scope+'&order=event_id,student_id'),
  db<RegistrationControl[]>('registration_controls?select=scope,target,registration_open,opens_at,closes_at')
  ])
  const d:Dashboard={staff,students:[],teams:[],events,entries,members,controls,rules:[],awards:[],drafts:[],studentLimit:null,registrationOpen:false}
  if(selected){
- const e=events.find(x=>x.id===selected);if(!e)notFound()
- const [students,settings]=await Promise.all([paged<Student>('students?'+scope+'&order=name,id'),db<{student_limit:number|null}[]>('meet_settings?select=student_limit')])
- // Send only the roster fields used by the participant picker.
- d.students=students.map(({id,name,team_id,photo_url,profile_photo_url,image_link})=>({id,name,team_id,photo_url:photo_url||profile_photo_url||image_link}))
- d.participation=await loadParticipation(db,students.map(s=>s.id))
- d.studentLimit=settings[0]?.student_limit??null
- return <><Link href={'/staff/'+section}>Back to events</Link><h2>{e.name}</h2><TeamEditor data={d} event={e} team={team}/></>
+  const e=events.find(x=>x.id===selected);if(!e)notFound()
+  const [students,settings]=await Promise.all([paged<Student>('students?'+scope+'&order=name,id'),db<{student_limit:number|null}[]>('meet_settings?select=student_limit')])
+  // Send only the roster fields used by the participant picker.
+  d.students=students.map(({id,name,team_id,photo_url,profile_photo_url,image_link})=>({id,name,team_id,photo_url:photo_url||profile_photo_url||image_link}))
+  d.participation=await loadParticipation(db,students.map(s=>s.id))
+  d.studentLimit=settings[0]?.student_limit??null
+  return (
+    <div className="picker-detail-view">
+      <Link href={'/staff/'+section} className="back-link">← Back to {section==='register'?'Event Registration':'My Registrations'}</Link>
+      <div className="picker-header-strip">
+        <h2>{e.name}</h2>
+        <span className="event-cat-tag">Category {e.category} · {e.kind==='team'?((e.max_groups ?? 1) > 1 ? `Group (2×${e.group_size})` : `Group (${e.group_size})`):'Individual'}</span>
+      </div>
+      <TeamEditor data={d} event={e} team={team}/>
+    </div>
+  )
  }
- const category=['A','B','C'].includes(q.category??'')?q.category:''
- const visible=events.filter(e=>(!category||e.category===category)&&e.name.toLowerCase().includes(name.toLowerCase())&&(section!=='registrations'||entries.some(r=>r.event_id===e.id)))
- return <><h2>{section==='register'?'Event registration':'My registrations'}</h2><nav className="module-nav">{['','A','B','C'].map(c=><Link key={c} href={'?category='+c+'&q='+encodeURIComponent(name)} aria-current={c===category?'page':undefined}>{c?'Category '+c:'All events'}</Link>)}</nav><form className="admin-filters"><input type="hidden" name="category" value={category}/><label>Search events<input type="search" name="q" defaultValue={name}/></label><button>Filter</button></form>
- <div className="cards">{visible.map(e=>{
-   const eff=getEffectiveRegistrationStatus(d,e);
-   const state=teamState(d,e,team);
-   return <article className="panel" key={e.id}>
-     <h3>{e.name}</h3>
-     <p className="lineup-status">{eff.isOpen?state.status:(eff.blockingReason==='individual'?'Registration Closed':'Registration Blocked')}</p>
-     {!eff.isOpen&&<p style={{fontSize:'0.8rem',color:'#991b1b',margin:'2px 0 6px'}}>{eff.teamNotice||'Registration is closed for this event.'}</p>}
-     <p>Category {e.category} · {e.kind==='team'?'Group':'Individual'}</p>
-     <progress aria-label="Participant slots filled" max={state.capacity||1} value={state.members.length}/>
-     <p>{state.members.length} of {state.capacity} slots filled</p>
-     <Link prefetch={false} href={'/staff/'+section+'?event='+e.id}>{!eff.isOpen?'View participants':'Manage participants'}</Link>
-   </article>
- })}</div>{!visible.length&&<p>No matching events.</p>}</>
+ return (
+  <div className="team-event-registry-view">
+    <div className="section-head-compact">
+      <h2>{section==='register'?'Event Registration':'My Registrations'}</h2>
+    </div>
+    <EventRegistry
+      events={events}
+      entries={entries}
+      members={members}
+      controls={controls}
+      teamId={team}
+      section={section}
+    />
+  </div>
+ )
  }
  let body
  try{body=await content()}catch(error){

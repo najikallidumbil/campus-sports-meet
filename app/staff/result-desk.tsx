@@ -14,13 +14,18 @@ function Editor({event,data,submit}:{event:SportEvent;data:Dashboard;submit:Subm
  const [picks,setPicks]=useState([1,2,3].map(i=>(draft.length?draft.find(d=>d.place===i)?.entry_id:data.awards.find(a=>a.place===i&&eligible.some(r=>r.id===a.entry_id))?.entry_id)??''))
  const [preview,showPreview]=useState(false)
  const [editing,edit]=useState(event.status==='NOT_ENTERED')
- const teamName=(r:Entry)=>data.teams.find(t=>t.id===r.team_id)?.name
+ const teamName=(r:Entry)=>{
+   const base=data.teams.find(t=>t.id===r.team_id)?.name
+   return (event.kind==='team' && (event.max_groups ?? 1) > 1 && r.group_label)
+     ? `${base} — Group ${r.group_label}`
+     : base
+ }
  const roster=(r:Entry)=>data.members.filter(m=>m.entry_id===r.id).flatMap(m=>data.students.filter(s=>s.id===m.student_id))
  const rule=data.rules.find(r=>r.category===event.category)!
  const points=[rule.first_points,rule.second_points,rule.third_points]
  const lines:PublicResult[]=picks.flatMap((id,i)=>{
    const r=eligible.find(x=>x.id===id)
-   return r?[{entry_id:id,event_id:event.id,team_id:r.team_id,place:i+1,points:points[i],winners:roster(r).map(s=>({name:s.name,photo:data.permissions?.includes(s.id)?s.photo_url||s.profile_photo_url||s.image_link||null:null}))}]:[]
+   return r?[{entry_id:id,event_id:event.id,team_id:r.team_id,group_label:r.group_label,place:i+1,points:points[i],winners:roster(r).map(s=>({name:s.name,photo:data.permissions?.includes(s.id)?s.photo_url||s.profile_photo_url||s.image_link||null:null}))}]:[]
  })
  return <form className="result-editor" onSubmit={e=>{
    const action=((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement|null)?.value||'draft'

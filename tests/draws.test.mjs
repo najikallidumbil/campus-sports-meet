@@ -48,7 +48,7 @@ test('draw permissions, fair brackets, drafts, revision approval and progression
    const students=await rows("insert into students(name,team_id) select 'Player '||n,$1 from generate_series(1,11)n returning id",[team])
    for(const s of students.slice(0,3))await meet('entry',{event_id:chess,team_id:team,members:[s.id]})
    for(const s of students.slice(0,team===3?1:2))await meet('entry',{event_id:arm,team_id:team,members:[s.id]})
-   await meet('entry',{event_id:football,team_id:team,members:students.map(s=>s.id)})
+   await meet('entry',{event_id:football,team_id:team,members:students.slice(0,10).map(s=>s.id)})
  }
  await assert.rejects(draw('generate',chess),/close registration/)
  await meet('global_registration',{registration_open:false})

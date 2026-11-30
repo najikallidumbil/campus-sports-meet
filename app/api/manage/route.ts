@@ -65,7 +65,21 @@ export function POST(req: NextRequest) {
         try {event_ids=typeof b.event_ids==='string'?JSON.parse(b.event_ids):b.event_ids}
         catch {event_ids=(b.event_ids as string).split(',').filter(Boolean)}
       }
-      await db('rpc/meet_command','POST',{command:b.action,payload:{...b,items,event_ids,team_id,members,winners,previous:(b.previous||'').split(',').filter(Boolean)}})
+      let registration_open: boolean | undefined = undefined
+      if (b.registration_open !== undefined && b.registration_open !== '') {
+        registration_open = b.registration_open === 'true' || b.registration_open === '1' || (b.registration_open as unknown) === true
+      }
+      const safePayload = {
+        ...b,
+        registration_open: registration_open !== undefined ? registration_open : b.registration_open,
+        team_id: Number.isFinite(team_id) ? team_id : null,
+        items,
+        event_ids,
+        members,
+        winners,
+        previous: (b.previous||'').split(',').filter(Boolean)
+      }
+      await db('rpc/meet_command','POST',{command:b.action,payload:safePayload})
     }
     if(['entry','withdraw','group_draft','lineup','publish','publish_batch','unpublish','delete_result','draft','student','delete_student'].includes(b.action)) revalidateTag('individual-awards',{expire:0})
     if(['student','delete_student','event','delete_event'].includes(b.action)) revalidateTag('meet-counts',{expire:0})

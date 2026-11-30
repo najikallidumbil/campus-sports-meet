@@ -1,5 +1,5 @@
 'use client'
-import { useState, useTransition, type FormEvent } from 'react'
+import { useState, useTransition, useMemo, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Dashboard, RegistrationControl, SportEvent } from '@/lib/types'
 import {
@@ -39,10 +39,13 @@ export default function RegistrationControls({
   const [activePendingTarget, setActivePendingTarget] = useState<string | null>(null)
   const [localMessage, setLocalMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null)
 
-  // Filters & selection state for Level 3 (Event Controls)
+  // Filters, view mode & selection state for Level 3 (Event Controls)
   const [categoryFilter, setCategoryFilter] = useState<string>('')
+  const [statusFilter, setStatusFilter] = useState<string>('all')
   const [searchTerm, setSearchTerm] = useState<string>('')
   const [selectedEventIds, setSelectedEventIds] = useState<Set<string>>(new Set())
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards')
+  const [showMasterSchedule, setShowMasterSchedule] = useState(false)
 
   // Quick notification helper
   function flash(text: string, type: 'success' | 'error' = 'success') {
@@ -172,12 +175,41 @@ export default function RegistrationControls({
     )
   })
 
+  // Precompute effective status for all events
+  const eventStates = useMemo(() => {
+    return data.events.map(event => {
+      const c = data.controls.find(ctrl => ctrl.scope === 'event' && ctrl.target === event.id) || {
+        scope: 'event' as const,
+        target: event.id,
+        registration_open: event.registration_open ?? false,
+        opens_at: null,
+        closes_at: null
+      }
+      const eff = getEffectiveRegistrationStatus(data, event)
+      const registeredCount = data.members.filter(m => m.event_id === event.id).length
+      return { event, control: c, eff, registeredCount }
+    })
+  }, [data])
+
   // Filtered events
-  const filteredEvents = data.events.filter(e => {
-    const matchesCat = !categoryFilter || e.category === categoryFilter
-    const matchesSearch = !searchTerm || e.name.toLowerCase().includes(searchTerm.toLowerCase())
-    return matchesCat && matchesSearch
-  })
+  const filteredEvents = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase()
+    return eventStates.filter(({ event, control, eff }) => {
+      if (categoryFilter && event.category !== categoryFilter) return false
+      if (term && !event.name.toLowerCase().includes(term)) return false
+
+      if (statusFilter === 'open' && !eff.isOpen) return false
+      if (statusFilter === 'closed' && control.registration_open) return false
+      if (statusFilter === 'blocked' && (eff.isOpen || eff.statusText !== 'Blocked')) return false
+
+      return true
+    })
+  }, [eventStates, categoryFilter, searchTerm, statusFilter])
+
+  // Count breakdowns
+  const totalOpenEvents = eventStates.filter(s => s.eff.isOpen).length
+  const totalClosedStored = eventStates.filter(s => !s.control.registration_open).length
+  const totalBlocked = eventStates.filter(s => !s.eff.isOpen && s.eff.statusText === 'Blocked').length
 
   // Toggle selection
   function toggleSelectEvent(id: string) {
@@ -190,249 +222,169 @@ export default function RegistrationControls({
   }
 
   function selectAllVisible() {
-    setSelectedEventIds(new Set(filteredEvents.map(e => e.id)))
+    setSelectedEventIds(new Set(filteredEvents.map(e => e.event.id)))
   }
 
   function deselectAll() {
     setSelectedEventIds(new Set())
   }
 
+  const allVisibleSelected =
+    filteredEvents.length > 0 && filteredEvents.every(e => selectedEventIds.has(e.event.id))
+
   return (
     <fieldset
       disabled={parentBusy || isPending}
-      className="competition"
+      className="competition reg-control-wrapper"
       id="registration-control"
       style={{ border: 'none', padding: 0, margin: 0 }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-        <h2>Registration Control Management</h2>
-        <span style={{ fontSize: '0.85rem', color: '#555' }}>Asia/Kolkata (IST)</span>
-      </div>
-
+      {/* Toast Notification */}
       {localMessage && (
         <div
           role="status"
-          style={{
-            padding: '10px 16px',
-            borderRadius: 6,
-            margin: '12px 0',
-            fontWeight: 600,
-            background: localMessage.type === 'error' ? '#fde8e8' : '#e6f4ea',
-            color: localMessage.type === 'error' ? '#9c1c1c' : '#137333',
-            border: `1px solid ${localMessage.type === 'error' ? '#f8b4b4' : '#a8dab5'}`
-          }}
+          className={`reg-toast-msg ${localMessage.type}`}
         >
           {localMessage.text}
         </div>
       )}
 
       {/* =========================================================================
-          LEVEL 1: GLOBAL REGISTRATION (MASTER SWITCH)
+          EXECUTIVE MASTER BAR: LEVEL 1 (GLOBAL) & LEVEL 2 (CATEGORIES)
           ========================================================================= */}
-      <section
-        style={{
-          background: '#f8faf9',
-          border: '2px solid #163e34',
-          borderRadius: 8,
-          padding: '16px 20px',
-          margin: '16px 0 24px'
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
-          <div>
-            <span style={{ textTransform: 'uppercase', fontSize: '0.75rem', fontWeight: 800, letterSpacing: '0.05em', color: '#163e34' }}>
-              Level 1 · Master Switch
-            </span>
-            <h3 style={{ margin: '4px 0 8px', fontSize: '1.35rem' }}>Global Registration</h3>
-            <p style={{ margin: '4px 0', fontSize: '0.95rem' }}>
-              Master Status:{' '}
-              <strong
-                style={{
-                  display: 'inline-block',
-                  padding: '2px 8px',
-                  borderRadius: 4,
-                  background: globalControl.registration_open ? '#c6efdd' : '#fde8e8',
-                  color: globalControl.registration_open ? '#135438' : '#9c1c1c'
-                }}
-              >
-                {globalControl.registration_open ? 'OPEN (Switch ON)' : 'CLOSED (Switch OFF)'}
-              </strong>{' '}
-              · Effective Window: <strong>{windowOpen(globalControl) ? 'Active' : 'Closed / Expired'}</strong>
-            </p>
-            {globalControl.opens_at && (
-              <p style={{ margin: '2px 0', fontSize: '0.85rem', color: '#555' }}>
-                Opens: {ist.format(new Date(globalControl.opens_at))} IST
+      <section className="reg-master-overview-bar">
+        <div className="master-bar-main">
+          {/* Global Master Status Tile */}
+          <div className="master-tile global-tile">
+            <div className="tile-header">
+              <span className="tile-level-tag">Level 1 · Master Switch</span>
+              <span className="timezone-tag">Asia/Kolkata (IST)</span>
+            </div>
+            <div className="tile-content">
+              <div className="tile-title-row">
+                <h3 className="tile-title">Global Registration</h3>
+                <span className={`status-pill-badge ${globalControl.registration_open ? 'open' : 'closed'}`}>
+                  {globalControl.registration_open ? '● Master OPEN' : '○ Master CLOSED'}
+                </span>
+              </div>
+              <p className="tile-hint">
+                Window: <strong>{windowOpen(globalControl) ? 'Active' : 'Closed / Inactive'}</strong>
+                {globalControl.closes_at && (
+                  <span> · Closes {ist.format(new Date(globalControl.closes_at))} IST</span>
+                )}
               </p>
-            )}
-            {globalControl.closes_at && (
-              <p style={{ margin: '2px 0', fontSize: '0.85rem', color: '#555' }}>
-                Closes: {ist.format(new Date(globalControl.closes_at))} IST
-              </p>
-            )}
-            <p style={{ fontSize: '0.85rem', color: '#666', margin: '6px 0 0', maxWidth: 640 }}>
-              <em>
-                State Preservation Note: Closing Global Registration temporarily suspends registration for all events, but preserves each event&apos;s individually stored setting.
-                Reopening restores access only to events that were individually open.
-              </em>
-            </p>
+            </div>
+            <div className="tile-actions">
+              {globalControl.registration_open ? (
+                <button
+                  type="button"
+                  className="btn-danger-sm"
+                  disabled={activePendingTarget === 'global:meet'}
+                  onClick={() => {
+                    if (confirm('Close All Registrations globally? Individual event settings will be safely retained.')) {
+                      updateSingleControl('global', 'meet', false)
+                    }
+                  }}
+                >
+                  {activePendingTarget === 'global:meet' ? 'Closing...' : 'Close Master'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-primary-sm"
+                  disabled={activePendingTarget === 'global:meet'}
+                  onClick={() => {
+                    if (confirm('Open All Registrations globally? Only events individually set to open will become active.')) {
+                      updateSingleControl('global', 'meet', true)
+                    }
+                  }}
+                >
+                  {activePendingTarget === 'global:meet' ? 'Opening...' : 'Open Master'}
+                </button>
+              )}
+            </div>
           </div>
 
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <button
-              type="button"
-              style={{ background: '#163e34', color: '#fff', border: 'none', padding: '10px 16px', borderRadius: 6, fontWeight: 700, cursor: 'pointer' }}
-              disabled={activePendingTarget === 'global:meet' || globalControl.registration_open}
-              onClick={() => {
-                if (confirm('Open All Registrations globally? Only events that are individually open will become active.')) {
-                  updateSingleControl('global', 'meet', true)
-                }
-              }}
-            >
-              Open All Registrations
-            </button>
-            <button
-              type="button"
-              style={{ background: '#b91c1c', color: '#fff', border: 'none', padding: '10px 16px', borderRadius: 6, fontWeight: 700, cursor: 'pointer' }}
-              disabled={activePendingTarget === 'global:meet' || !globalControl.registration_open}
-              onClick={() => {
-                if (confirm('Close All Registrations globally? Individual event and category settings will be retained.')) {
-                  updateSingleControl('global', 'meet', false)
-                }
-              }}
-            >
-              {activePendingTarget === 'global:meet' ? 'Closing...' : 'Close All Registrations'}
-            </button>
-            <button
-              type="button"
-              style={{ background: '#1d5a44', color: '#fff', border: 'none', padding: '10px 16px', borderRadius: 6, fontWeight: 700, cursor: 'pointer' }}
-              disabled={activePendingTarget === 'global:meet' || windowOpen(globalControl)}
-              onClick={() => {
-                if (confirm('Reopen All Registrations globally?')) {
-                  updateSingleControl('global', 'meet', true)
-                }
-              }}
-            >
-              Reopen All Registrations
-            </button>
-          </div>
-        </div>
-
-        <details style={{ marginTop: 12 }}>
-          <summary style={{ cursor: 'pointer', fontSize: '0.88rem', fontWeight: 600, color: '#163e34' }}>
-            Schedule Global Window · Asia/Kolkata
-          </summary>
-          <form
-            className="inline"
-            style={{ marginTop: 8, gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}
-            onSubmit={e => {
-              e.preventDefault()
-              const fd = new FormData(e.currentTarget)
-              updateSingleControl('global', 'meet', globalControl.registration_open, {
-                opens_at: String(fd.get('opens_at') || ''),
-                closes_at: String(fd.get('closes_at') || '')
-              })
-            }}
-          >
-            <label style={{ fontSize: '0.85rem' }}>
-              Opens at
-              <input type="datetime-local" name="opens_at" defaultValue={localTime(globalControl.opens_at)} />
-            </label>
-            <label style={{ fontSize: '0.85rem' }}>
-              Closes at
-              <input type="datetime-local" name="closes_at" defaultValue={localTime(globalControl.closes_at)} />
-            </label>
-            <button type="submit" disabled={activePendingTarget === 'global:meet'}>
-              Save Schedule
-            </button>
-          </form>
-        </details>
-      </section>
-
-      {/* =========================================================================
-          LEVEL 2: CATEGORY REGISTRATION (CATEGORY SWITCHES)
-          ========================================================================= */}
-      <section style={{ margin: '20px 0 28px' }}>
-        <div style={{ marginBottom: 10 }}>
-          <span style={{ textTransform: 'uppercase', fontSize: '0.75rem', fontWeight: 800, letterSpacing: '0.05em', color: '#163e34' }}>
-            Level 2 · Category Switches
-          </span>
-          <h3 style={{ margin: '4px 0', fontSize: '1.25rem' }}>Category Controls (A, B, C)</h3>
-          <p style={{ margin: 0, fontSize: '0.85rem', color: '#555' }}>
-            Closing a category temporarily blocks its events without altering each event&apos;s individually stored setting.
-          </p>
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 14 }}>
-          {categoryControls.map(c => {
-            const isCatPending = activePendingTarget === `category:${c.target}`
-            return (
-              <article
-                key={`cat-${c.target}-${c.registration_open}`}
-                className="panel"
-                style={{
-                  background: '#fff',
-                  border: '1px solid #c9d4c4',
-                  borderRadius: 8,
-                  padding: 16
-                }}
+          {/* Category Switches Grid */}
+          <div className="master-tile categories-tile">
+            <div className="tile-header">
+              <span className="tile-level-tag">Level 2 · Category Switches</span>
+              <button
+                type="button"
+                className="toggle-schedule-btn"
+                onClick={() => setShowMasterSchedule(!showMasterSchedule)}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                  <h4 style={{ margin: 0, fontSize: '1.15rem' }}>Category {c.target}</h4>
-                  <span
-                    style={{
-                      fontSize: '0.78rem',
-                      fontWeight: 700,
-                      padding: '2px 8px',
-                      borderRadius: 4,
-                      background: c.registration_open ? '#c6efdd' : '#fde8e8',
-                      color: c.registration_open ? '#135438' : '#9c1c1c'
-                    }}
-                  >
-                    {c.registration_open ? 'Switch ON' : 'Switch OFF'}
-                  </span>
-                </div>
-
-                <p style={{ margin: '4px 0', fontSize: '0.88rem' }}>
-                  Effective Window: <strong>{windowOpen(c) ? 'Open' : 'Closed / Window Inactive'}</strong>
-                </p>
-                {c.opens_at && <p style={{ margin: '2px 0', fontSize: '0.8rem', color: '#555' }}>Opens: {ist.format(new Date(c.opens_at))} IST</p>}
-                {c.closes_at && <p style={{ margin: '2px 0', fontSize: '0.8rem', color: '#555' }}>Closes: {ist.format(new Date(c.closes_at))} IST</p>}
-
-                <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-                  {c.registration_open ? (
+                {showMasterSchedule ? '▲ Hide Schedules' : '▼ Schedule Windows'}
+              </button>
+            </div>
+            <div className="category-chips-row">
+              {categoryControls.map(c => {
+                const isCatPending = activePendingTarget === `category:${c.target}`
+                return (
+                  <div key={`cat-${c.target}`} className="cat-switch-chip">
+                    <div className="cat-chip-info">
+                      <strong className="cat-name">Category {c.target}</strong>
+                      <span className={`cat-pill-status ${c.registration_open ? 'on' : 'off'}`}>
+                        {c.registration_open ? 'ON' : 'OFF'}
+                      </span>
+                    </div>
                     <button
                       type="button"
                       disabled={isCatPending}
-                      style={{ background: '#b91c1c', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: 4, fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}
+                      className={`cat-action-btn ${c.registration_open ? 'btn-close-cat' : 'btn-open-cat'}`}
                       onClick={() => {
-                        if (confirm(`Close Category ${c.target} registration? Events in this category will be suspended, but their individual settings preserved.`)) {
-                          updateSingleControl('category', c.target, false)
+                        const next = !c.registration_open
+                        const prompt = next
+                          ? `Open Category ${c.target}? Individually open events will accept entries.`
+                          : `Suspend Category ${c.target}? Events will be blocked while keeping event settings.`
+                        if (confirm(prompt)) {
+                          updateSingleControl('category', c.target, next)
                         }
                       }}
                     >
-                      {isCatPending ? 'Updating...' : `Close Category ${c.target}`}
+                      {isCatPending ? '...' : c.registration_open ? 'Close' : 'Open'}
                     </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={isCatPending}
-                      style={{ background: '#163e34', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: 4, fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}
-                      onClick={() => {
-                        if (confirm(`Open Category ${c.target} registration? Only individually open events in Category ${c.target} will become active.`)) {
-                          updateSingleControl('category', c.target, true)
-                        }
-                      }}
-                    >
-                      {isCatPending ? 'Updating...' : `Open Category ${c.target}`}
-                    </button>
-                  )}
-                </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
 
-                <details style={{ marginTop: 10 }}>
-                  <summary style={{ cursor: 'pointer', fontSize: '0.8rem', color: '#163e34' }}>Category Schedule</summary>
+        {/* Collapsible Master & Category Schedule Windows */}
+        {showMasterSchedule && (
+          <div className="master-schedule-drawer">
+            <div className="schedule-drawer-inner">
+              <div className="schedule-form-block">
+                <strong>Global Schedule Window:</strong>
+                <form
+                  className="inline-date-form"
+                  onSubmit={e => {
+                    e.preventDefault()
+                    const fd = new FormData(e.currentTarget)
+                    updateSingleControl('global', 'meet', globalControl.registration_open, {
+                      opens_at: String(fd.get('opens_at') || ''),
+                      closes_at: String(fd.get('closes_at') || '')
+                    })
+                  }}
+                >
+                  <label>
+                    <span>Opens</span>
+                    <input type="datetime-local" name="opens_at" defaultValue={localTime(globalControl.opens_at)} />
+                  </label>
+                  <label>
+                    <span>Closes</span>
+                    <input type="datetime-local" name="closes_at" defaultValue={localTime(globalControl.closes_at)} />
+                  </label>
+                  <button type="submit" disabled={activePendingTarget === 'global:meet'}>Save Global</button>
+                </form>
+              </div>
+
+              <div className="schedule-cats-grid">
+                {categoryControls.map(c => (
                   <form
-                    className="inline"
-                    style={{ marginTop: 6, gap: 8, flexWrap: 'wrap' }}
+                    key={c.target}
+                    className="inline-date-form cat-form"
                     onSubmit={e => {
                       e.preventDefault()
                       const fd = new FormData(e.currentTarget)
@@ -442,98 +394,137 @@ export default function RegistrationControls({
                       })
                     }}
                   >
-                    <label style={{ fontSize: '0.78rem' }}>
-                      Opens at
+                    <strong>Cat {c.target} Window:</strong>
+                    <label>
+                      <span>Opens</span>
                       <input type="datetime-local" name="opens_at" defaultValue={localTime(c.opens_at)} />
                     </label>
-                    <label style={{ fontSize: '0.78rem' }}>
-                      Closes at
+                    <label>
+                      <span>Closes</span>
                       <input type="datetime-local" name="closes_at" defaultValue={localTime(c.closes_at)} />
                     </label>
-                    <button type="submit" disabled={isCatPending} style={{ fontSize: '0.8rem' }}>
-                      Save
-                    </button>
+                    <button type="submit" disabled={activePendingTarget === `category:${c.target}`}>Save</button>
                   </form>
-                </details>
-              </article>
-            )
-          })}
-        </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* =========================================================================
-          LEVEL 3: INDIVIDUAL EVENT CONTROLS & BULK TOOLS
+          LEVEL 3: INDIVIDUAL EVENT CONTROLS & BULK MANAGEMENT
           ========================================================================= */}
-      <section style={{ margin: '24px 0 32px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 8 }}>
+      <section className="reg-events-section">
+        {/* Level 3 Header & View Switcher */}
+        <div className="reg-section-header">
           <div>
-            <span style={{ textTransform: 'uppercase', fontSize: '0.75rem', fontWeight: 800, letterSpacing: '0.05em', color: '#163e34' }}>
-              Level 3 · Individual Event Switches &amp; Bulk Tools
-            </span>
-            <h3 style={{ margin: '4px 0', fontSize: '1.35rem' }}>
-              Event Registration Controls ({filteredEvents.length} of {data.events.length})
+            <span className="level-subtitle">Level 3 · Individual Event Switches</span>
+            <h3 className="section-heading">
+              Event Registration Controls
+              <span className="count-pill">{filteredEvents.length} of {data.events.length}</span>
             </h3>
           </div>
 
-          {/* Category filter tabs */}
-          <div className="portal-tabs" style={{ margin: 0 }}>
-            {['', 'A', 'B', 'C'].map(cat => (
-              <button
-                key={cat}
-                type="button"
-                aria-pressed={categoryFilter === cat}
-                onClick={() => setCategoryFilter(cat)}
-              >
-                {cat ? `Category ${cat}` : 'All Categories'}
-              </button>
-            ))}
+          {/* Desktop/Tablet View Switcher */}
+          <div className="view-mode-switch-group">
+            <button
+              type="button"
+              className={`view-mode-btn ${viewMode === 'cards' ? 'active' : ''}`}
+              onClick={() => setViewMode('cards')}
+              aria-label="Cards view"
+              title="Cards view"
+            >
+              ⊞ Cards
+            </button>
+            <button
+              type="button"
+              className={`view-mode-btn ${viewMode === 'table' ? 'active' : ''}`}
+              onClick={() => setViewMode('table')}
+              aria-label="Table view"
+              title="Table view"
+            >
+              ☰ Table
+            </button>
           </div>
         </div>
 
-        {/* Filter and Search Bar */}
-        <div
-          style={{
-            background: '#fff',
-            border: '1px solid #d5dfcf',
-            borderRadius: 8,
-            padding: '12px 16px',
-            margin: '12px 0 16px',
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 16,
-            alignItems: 'center',
-            justifyContent: 'space-between'
-          }}
-        >
-          <div style={{ display: 'flex', gap: 12, alignItems: 'center', flex: '1 1 260px' }}>
-            <label style={{ margin: 0, width: '100%' }}>
-              <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>Search Events: </span>
-              <input
-                type="search"
-                placeholder="Search by event name..."
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-                style={{ width: '100%', maxWidth: 320, marginLeft: 8 }}
-              />
-            </label>
+        {/* Category & Status Filter Tabs Bar */}
+        <div className="reg-filter-toolbar">
+          {/* Horizontal scrollable category pills */}
+          <div className="filter-pills-row" role="tablist" aria-label="Category filter">
+            {[
+              { key: '', label: `All (${data.events.length})` },
+              { key: 'A', label: `Category A (${data.events.filter(e => e.category === 'A').length})` },
+              { key: 'B', label: `Category B (${data.events.filter(e => e.category === 'B').length})` },
+              { key: 'C', label: `Category C (${data.events.filter(e => e.category === 'C').length})` }
+            ].map(({ key, label }) => (
+              <button
+                key={key}
+                type="button"
+                className={`filter-pill ${categoryFilter === key ? 'active' : ''}`}
+                onClick={() => setCategoryFilter(key)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
 
-          {/* Bulk Selection Actions Toolbar */}
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <button type="button" onClick={selectAllVisible} style={{ fontSize: '0.82rem', padding: '6px 10px' }}>
-              Select All Shown
+          {/* Status Filter Dropdown / Pills */}
+          <div className="status-filter-row">
+            <select
+              value={statusFilter}
+              onChange={e => setStatusFilter(e.target.value)}
+              className="status-filter-select"
+              aria-label="Filter events by status"
+            >
+              <option value="all">All Statuses ({data.events.length})</option>
+              <option value="open">Open / Accepting Entries ({totalOpenEvents})</option>
+              <option value="closed">Closed / Switched OFF ({totalClosedStored})</option>
+              {totalBlocked > 0 && <option value="blocked">Blocked by Master/Category ({totalBlocked})</option>}
+            </select>
+          </div>
+        </div>
+
+        {/* Search & Bulk Operations Toolbar */}
+        <div className="reg-bulk-toolbar">
+          {/* Search box */}
+          <div className="search-box-wrap">
+            <input
+              type="search"
+              placeholder="Search by event name..."
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              className="event-search-input"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                className="clear-btn"
+                onClick={() => setSearchTerm('')}
+                aria-label="Clear search"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+
+          {/* Bulk Selection Actions */}
+          <div className="bulk-selection-controls">
+            <button
+              type="button"
+              className="btn-outline-sm"
+              onClick={allVisibleSelected ? deselectAll : selectAllVisible}
+            >
+              {allVisibleSelected ? 'Deselect All' : 'Select All Shown'}
             </button>
+
             {selectedEventIds.size > 0 && (
-              <>
-                <button type="button" onClick={deselectAll} style={{ fontSize: '0.82rem', padding: '6px 10px' }}>
-                  Deselect All
-                </button>
-                <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#163e34' }}>
-                  {selectedEventIds.size} selected
-                </span>
+              <div className="selected-actions-cluster">
+                <span className="selected-badge">{selectedEventIds.size} selected</span>
                 <button
                   type="button"
-                  style={{ background: '#163e34', color: '#fff', fontSize: '0.82rem', padding: '6px 12px', borderRadius: 4, fontWeight: 600 }}
+                  className="btn-bulk-open"
                   onClick={() => {
                     if (confirm(`Open registration for ${selectedEventIds.size} selected event(s)?`)) {
                       executeBulkEventAction('selected', true, { event_ids: Array.from(selectedEventIds) })
@@ -544,7 +535,7 @@ export default function RegistrationControls({
                 </button>
                 <button
                   type="button"
-                  style={{ background: '#b91c1c', color: '#fff', fontSize: '0.82rem', padding: '6px 12px', borderRadius: 4, fontWeight: 600 }}
+                  className="btn-bulk-close"
                   onClick={() => {
                     if (confirm(`Close registration for ${selectedEventIds.size} selected event(s)?`)) {
                       executeBulkEventAction('selected', false, { event_ids: Array.from(selectedEventIds) })
@@ -553,382 +544,404 @@ export default function RegistrationControls({
                 >
                   Close Selected
                 </button>
-              </>
+              </div>
+            )}
+          </div>
+
+          {/* Quick Category/All Bulk Buttons */}
+          <div className="bulk-shortcuts-cluster">
+            {categoryFilter ? (
+              <div className="bulk-cat-buttons">
+                <span className="cluster-label">Cat {categoryFilter}:</span>
+                <button
+                  type="button"
+                  className="btn-shortcut"
+                  onClick={() => {
+                    if (confirm(`Open ALL events in Category ${categoryFilter}?`)) {
+                      executeBulkEventAction('category', true, { category: categoryFilter })
+                    }
+                  }}
+                >
+                  Open Cat {categoryFilter}
+                </button>
+                <button
+                  type="button"
+                  className="btn-shortcut danger"
+                  onClick={() => {
+                    if (confirm(`Close ALL events in Category ${categoryFilter}?`)) {
+                      executeBulkEventAction('category', false, { category: categoryFilter })
+                    }
+                  }}
+                >
+                  Close Cat {categoryFilter}
+                </button>
+              </div>
+            ) : (
+              <div className="bulk-cat-buttons">
+                <span className="cluster-label">All 29 Events:</span>
+                <button
+                  type="button"
+                  className="btn-shortcut"
+                  onClick={() => {
+                    if (confirm(`Open registration setting for ALL ${data.events.length} events?`)) {
+                      executeBulkEventAction('all', true)
+                    }
+                  }}
+                >
+                  Open All
+                </button>
+                <button
+                  type="button"
+                  className="btn-shortcut danger"
+                  onClick={() => {
+                    if (confirm(`Close registration setting for ALL ${data.events.length} events?`)) {
+                      executeBulkEventAction('all', false)
+                    }
+                  }}
+                >
+                  Close All
+                </button>
+              </div>
             )}
           </div>
         </div>
 
-        {/* Global/Category Bulk Action Shortcuts */}
-        <div
-          style={{
-            background: '#eef4f0',
-            border: '1px dashed #b8cbb8',
-            borderRadius: 6,
-            padding: '10px 14px',
-            margin: '0 0 16px',
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 12,
-            alignItems: 'center',
-            fontSize: '0.85rem'
-          }}
-        >
-          <strong style={{ color: '#163e34' }}>Bulk Event Operations:</strong>
-          {categoryFilter ? (
-            <>
-              <span>Category {categoryFilter} Events:</span>
-              <button
-                type="button"
-                style={{ fontSize: '0.8rem', padding: '4px 8px' }}
-                onClick={() => {
-                  if (confirm(`Open ALL events in Category ${categoryFilter}?`)) {
-                    executeBulkEventAction('category', true, { category: categoryFilter })
-                  }
-                }}
-              >
-                Open Category {categoryFilter} Events
-              </button>
-              <button
-                type="button"
-                style={{ fontSize: '0.8rem', padding: '4px 8px' }}
-                onClick={() => {
-                  if (confirm(`Close ALL events in Category ${categoryFilter}?`)) {
-                    executeBulkEventAction('category', false, { category: categoryFilter })
-                  }
-                }}
-              >
-                Close Category {categoryFilter} Events
-              </button>
-            </>
-          ) : (
-            <>
-              <span>All {data.events.length} Events:</span>
-              <button
-                type="button"
-                style={{ fontSize: '0.8rem', padding: '4px 8px' }}
-                onClick={() => {
-                  if (confirm(`Open registration setting for ALL ${data.events.length} events?`)) {
-                    executeBulkEventAction('all', true)
-                  }
-                }}
-              >
-                Open All Events
-              </button>
-              <button
-                type="button"
-                style={{ fontSize: '0.8rem', padding: '4px 8px' }}
-                onClick={() => {
-                  if (confirm(`Close registration setting for ALL ${data.events.length} events?`)) {
-                    executeBulkEventAction('all', false)
-                  }
-                }}
-              >
-                Close All Events
-              </button>
-            </>
-          )}
-        </div>
-
-        {/* Event Cards Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16 }}>
-          {filteredEvents.map(event => {
-            const c = data.controls.find(ctrl => ctrl.scope === 'event' && ctrl.target === event.id) || {
-              scope: 'event' as const,
-              target: event.id,
-              registration_open: event.registration_open ?? false,
-              opens_at: null,
-              closes_at: null
-            }
-
-            const eff: EffectiveRegistrationStatus = getEffectiveRegistrationStatus(data, event)
-            const isEventPending = activePendingTarget === `event:${event.id}`
-            const isSelected = selectedEventIds.has(event.id)
-
-            return (
-              <article
-                key={`${event.id}-${c.registration_open}-${c.opens_at ?? ''}-${c.closes_at ?? ''}`}
-                className="panel"
-                style={{
-                  background: isSelected ? '#f5faf7' : '#fff',
-                  border: isSelected ? '2px solid #163e34' : '1px solid #d5dfcf',
-                  borderRadius: 8,
-                  padding: 16,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
-                }}
-              >
-                <div>
-                  {/* Top row: Checkbox, Name, Category */}
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 8 }}>
+        {/* =========================================================================
+            VIEW 1: HIGH-DENSITY PROFESSIONAL TABLE VIEW (PC / LAPTOP FRIENDLY)
+            ========================================================================= */}
+        {viewMode === 'table' && (
+          <div className="reg-table-container">
+            <table className="reg-admin-table">
+              <thead>
+                <tr>
+                  <th style={{ width: 40, textAlign: 'center' }}>
                     <input
                       type="checkbox"
-                      checked={isSelected}
-                      onChange={() => toggleSelectEvent(event.id)}
-                      style={{ marginTop: 4, cursor: 'pointer' }}
-                      aria-label={`Select ${event.name}`}
+                      checked={allVisibleSelected}
+                      onChange={allVisibleSelected ? deselectAll : selectAllVisible}
+                      aria-label="Select all events"
                     />
-                    <div style={{ flex: 1 }}>
-                      <h4 style={{ margin: '0 0 4px', fontSize: '1.15rem' }}>{event.name}</h4>
-                      <span style={{ fontSize: '0.82rem', color: '#555' }}>
-                        Category {event.category} · {event.kind === 'team' ? `Group (${event.group_size} players)` : `Individual (up to ${event.team_limit}/team)`}
-                      </span>
-                    </div>
+                  </th>
+                  <th>Event Name &amp; Category</th>
+                  <th>Athletes</th>
+                  <th>Stored Setting</th>
+                  <th>Effective Status</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredEvents.map(({ event, control: c, eff, registeredCount }) => {
+                  const isEventPending = activePendingTarget === `event:${event.id}`
+                  const isSelected = selectedEventIds.has(event.id)
+
+                  return (
+                    <tr key={event.id} className={`${isSelected ? 'row-selected' : ''} ${!eff.isOpen ? 'row-closed' : ''}`}>
+                      <td style={{ textAlign: 'center' }}>
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelectEvent(event.id)}
+                          aria-label={`Select ${event.name}`}
+                        />
+                      </td>
+                      <td>
+                        <div className="table-event-cell">
+                          <strong className="cell-event-name">{event.name}</strong>
+                          <span className="cell-cat-meta">
+                            Category {event.category} · {event.kind === 'team' ? ((event.max_groups ?? 1) > 1 ? `Group (2×${event.group_size} players)` : `Group (${event.group_size} players)`) : `Individual (up to ${event.team_limit}/team)`}
+                          </span>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="table-count-cell">
+                          <span className="count-number">{registeredCount} athletes</span>
+                          <details className="inline-lineup-toggle">
+                            <summary>Lineups</summary>
+                            <div className="lineup-popover">
+                              {data.teams.map(team => {
+                                const state = teamRegistration(data, event, team.id)
+                                return (
+                                  <div key={team.id} className="lineup-team-item">
+                                    <span>{team.name}:</span>
+                                    <strong>{state.members.length}/{state.capacity}</strong>
+                                    <em>{state.completed ? '✓ Full' : state.entries.length ? '◐ Partial' : '○ Empty'}</em>
+                                  </div>
+                                )
+                              })}
+                            </div>
+                          </details>
+                        </div>
+                      </td>
+                      <td>
+                        {/* Stored switch indicator button */}
+                        <button
+                          type="button"
+                          disabled={isEventPending}
+                          className={`switch-toggle-pill ${c.registration_open ? 'on' : 'off'}`}
+                          title={`Click to switch ${c.registration_open ? 'OFF' : 'ON'}`}
+                          onClick={() => updateSingleControl('event', event.id, !c.registration_open)}
+                        >
+                          <span className="switch-dot" />
+                          <span>{c.registration_open ? 'Switch ON' : 'Switch OFF'}</span>
+                        </button>
+                      </td>
+                      <td>
+                        {/* Effective Status Badge */}
+                        {eff.isOpen ? (
+                          <span className="badge-eff-open">✓ Accepting Entries</span>
+                        ) : eff.statusText === 'Blocked' ? (
+                          <span className="badge-eff-blocked" title={eff.reasonMessage}>
+                            ⚠ {eff.reasonMessage.replace('Blocked by ', '')}
+                          </span>
+                        ) : (
+                          <span className="badge-eff-closed">✗ Registration Closed</span>
+                        )}
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <div className="table-action-cell">
+                          {c.registration_open ? (
+                            <button
+                              type="button"
+                              disabled={isEventPending}
+                              className="btn-table-close"
+                              onClick={() => updateSingleControl('event', event.id, false)}
+                            >
+                              {isEventPending ? '...' : 'Close'}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={isEventPending}
+                              className="btn-table-open"
+                              onClick={() => updateSingleControl('event', event.id, true)}
+                            >
+                              {isEventPending ? '...' : 'Open'}
+                            </button>
+                          )}
+
+                          <details className="inline-schedule-toggle">
+                            <summary title="Configure Schedule Window">📅</summary>
+                            <form
+                              className="table-schedule-form"
+                              onSubmit={e => {
+                                e.preventDefault()
+                                const fd = new FormData(e.currentTarget)
+                                updateSingleControl('event', event.id, c.registration_open, {
+                                  opens_at: String(fd.get('opens_at') || ''),
+                                  closes_at: String(fd.get('closes_at') || '')
+                                })
+                              }}
+                            >
+                              <label>
+                                <span>Opens</span>
+                                <input type="datetime-local" name="opens_at" defaultValue={localTime(c.opens_at)} />
+                              </label>
+                              <label>
+                                <span>Closes</span>
+                                <input type="datetime-local" name="closes_at" defaultValue={localTime(c.closes_at)} />
+                              </label>
+                              <button type="submit" disabled={isEventPending}>Save</button>
+                            </form>
+                          </details>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* =========================================================================
+            VIEW 2: COMPACT RESPONSIVE CARD GRID (MOBILE & TOUCH FRIENDLY)
+            ========================================================================= */}
+        {viewMode === 'cards' && (
+          <div className="reg-cards-grid">
+            {filteredEvents.map(({ event, control: c, eff, registeredCount }) => {
+              const isEventPending = activePendingTarget === `event:${event.id}`
+              const isSelected = selectedEventIds.has(event.id)
+
+              return (
+                <article
+                  key={event.id}
+                  className={`reg-card-item ${isSelected ? 'is-selected' : ''} ${!eff.isOpen ? 'is-closed' : ''}`}
+                >
+                  {/* Top Row: Checkbox, Title, Category Badge */}
+                  <div className="card-header-row">
+                    <label className="card-checkbox-label">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelectEvent(event.id)}
+                        className="reg-event-checkbox"
+                        aria-label={`Select ${event.name}`}
+                      />
+                      <div className="card-title-group">
+                        <h4 className="card-event-name">{event.name}</h4>
+                        <span className="card-cat-tag">
+                          Category {event.category} · {event.kind === 'team' ? ((event.max_groups ?? 1) > 1 ? `Group (2×${event.group_size} players)` : `Group (${event.group_size} players)`) : `Individual (up to ${event.team_limit}/team)`}
+                        </span>
+                      </div>
+                    </label>
                   </div>
 
-                  {/* Badges: Stored Status & Effective Status */}
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '8px 0 10px' }}>
-                    {/* Stored switch setting */}
-                    <span
-                      style={{
-                        fontSize: '0.75rem',
-                        fontWeight: 700,
-                        padding: '3px 8px',
-                        borderRadius: 4,
-                        background: c.registration_open ? '#e8f5e9' : '#f5f5f5',
-                        color: c.registration_open ? '#1b5e20' : '#616161',
-                        border: `1px solid ${c.registration_open ? '#a5d6a7' : '#e0e0e0'}`
-                      }}
-                    >
-                      Stored: {c.registration_open ? 'Open (Switch ON)' : 'Closed (Switch OFF)'}
+                  {/* Badges Row */}
+                  <div className="card-badges-row">
+                    <span className={`badge-stored ${c.registration_open ? 'on' : 'off'}`}>
+                      Stored: {c.registration_open ? 'ON' : 'OFF'}
                     </span>
 
-                    {/* Effective Status */}
                     {eff.isOpen ? (
-                      <span
-                        style={{
-                          fontSize: '0.75rem',
-                          fontWeight: 700,
-                          padding: '3px 8px',
-                          borderRadius: 4,
-                          background: '#c6efdd',
-                          color: '#135438',
-                          border: '1px solid #84d6af'
-                        }}
-                      >
-                        ✓ Accepting Entries
-                      </span>
+                      <span className="badge-eff-open">✓ Accepting Entries</span>
                     ) : eff.statusText === 'Blocked' ? (
-                      <span
-                        style={{
-                          fontSize: '0.75rem',
-                          fontWeight: 700,
-                          padding: '3px 8px',
-                          borderRadius: 4,
-                          background: '#fef3c7',
-                          color: '#92400e',
-                          border: '1px solid #fcd34d'
-                        }}
-                      >
-                        ⚠ {eff.reasonMessage}
-                      </span>
+                      <span className="badge-eff-blocked">⚠ {eff.reasonMessage.replace('Blocked by ', '')}</span>
                     ) : (
-                      <span
-                        style={{
-                          fontSize: '0.75rem',
-                          fontWeight: 700,
-                          padding: '3px 8px',
-                          borderRadius: 4,
-                          background: '#fee2e2',
-                          color: '#991b1b',
-                          border: '1px solid #fca5a5'
-                        }}
-                      >
-                        ✗ Registration Closed
-                      </span>
+                      <span className="badge-eff-closed">✗ Registration Closed</span>
                     )}
                   </div>
 
-                  {/* Informative notice if blocked by higher level */}
+                  {/* Higher-Level Blocking Notice if applicable */}
                   {eff.adminNotice && (
-                    <div
-                      style={{
-                        fontSize: '0.8rem',
-                        padding: '6px 10px',
-                        borderRadius: 4,
-                        margin: '6px 0 10px',
-                        background: '#fffbeb',
-                        color: '#92400e',
-                        border: '1px solid #fef3c7',
-                        lineHeight: 1.35
-                      }}
-                    >
-                      <strong>Note: </strong>
-                      {eff.adminNotice}
+                    <div className="card-notice-box">
+                      <strong>Note: </strong>{eff.adminNotice}
                     </div>
                   )}
 
-                  {/* Schedule dates if configured */}
-                  {c.opens_at && (
-                    <p style={{ margin: '2px 0', fontSize: '0.8rem', color: '#555' }}>
-                      Opens: {ist.format(new Date(c.opens_at))} IST
-                    </p>
-                  )}
-                  {c.closes_at && (
-                    <p style={{ margin: '2px 0', fontSize: '0.8rem', color: '#555' }}>
-                      Closes: {ist.format(new Date(c.closes_at))} IST
-                    </p>
-                  )}
-
-                  {/* Registration counts & team breakdown */}
-                  <div style={{ margin: '8px 0', fontSize: '0.82rem', color: '#444' }}>
-                    <p style={{ margin: '2px 0', fontWeight: 600 }}>
-                      Registered: {data.members.filter(m => m.event_id === event.id).length} athletes
-                    </p>
-                    <details style={{ marginTop: 4 }}>
-                      <summary style={{ cursor: 'pointer', color: '#163e34', fontSize: '0.78rem' }}>
-                        Team Lineup Status
-                      </summary>
-                      <div style={{ marginTop: 4, paddingLeft: 6 }}>
+                  {/* Registered count and lineups */}
+                  <div className="card-roster-row">
+                    <span className="roster-count">
+                      Registered: <strong>{registeredCount}</strong> athletes
+                    </span>
+                    <details className="card-lineup-details">
+                      <summary>Team Lineups</summary>
+                      <div className="lineup-dropdown">
                         {data.teams.map(team => {
                           const state = teamRegistration(data, event, team.id)
                           return (
-                            <div key={team.id} style={{ fontSize: '0.78rem', margin: '2px 0' }}>
-                              <strong>{team.name}:</strong> {state.members.length}/{state.capacity} slots filled ·{' '}
-                              <em>{state.completed ? 'Completed' : state.entries.length ? 'Partial' : 'Not registered'}</em>
+                            <div key={team.id} className="lineup-row-item">
+                              <span>{team.name}:</span>
+                              <strong>{state.members.length}/{state.capacity} slots</strong>
+                              <em>{state.completed ? 'Full' : state.entries.length ? 'Partial' : 'Empty'}</em>
                             </div>
                           )
                         })}
                       </div>
                     </details>
                   </div>
-                </div>
 
-                {/* Bottom row: Independent Action buttons and schedule config */}
-                <div style={{ borderTop: '1px solid #f0f0f0', paddingTop: 10, marginTop: 8 }}>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                    {c.registration_open ? (
-                      <button
-                        type="button"
-                        disabled={isEventPending}
-                        style={{
-                          background: '#b91c1c',
-                          color: '#fff',
-                          border: 'none',
-                          padding: '6px 12px',
-                          borderRadius: 4,
-                          fontSize: '0.85rem',
-                          fontWeight: 600,
-                          cursor: 'pointer'
-                        }}
-                        onClick={() => {
-                          updateSingleControl('event', event.id, false)
+                  {/* Bottom Action Strip */}
+                  <div className="card-bottom-actions">
+                    <div className="card-buttons-group">
+                      {c.registration_open ? (
+                        <button
+                          type="button"
+                          disabled={isEventPending}
+                          className="btn-card-close"
+                          onClick={() => updateSingleControl('event', event.id, false)}
+                        >
+                          {isEventPending ? 'Closing...' : 'Close Registration'}
+                        </button>
+                      ) : (
+                        <div className="button-pair">
+                          <button
+                            type="button"
+                            disabled={isEventPending}
+                            className="btn-card-open"
+                            onClick={() => updateSingleControl('event', event.id, true)}
+                          >
+                            {isEventPending ? 'Opening...' : 'Open Registration'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isEventPending}
+                            className="btn-card-reopen"
+                            onClick={() => updateSingleControl('event', event.id, true)}
+                          >
+                            Reopen
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Schedule Date Window */}
+                    <details className="card-schedule-details">
+                      <summary>Event Schedule Window</summary>
+                      <form
+                        className="card-schedule-form"
+                        onSubmit={e => {
+                          e.preventDefault()
+                          const fd = new FormData(e.currentTarget)
+                          updateSingleControl('event', event.id, c.registration_open, {
+                            opens_at: String(fd.get('opens_at') || ''),
+                            closes_at: String(fd.get('closes_at') || '')
+                          })
                         }}
                       >
-                        {isEventPending ? 'Closing...' : 'Close Registration'}
-                      </button>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          disabled={isEventPending}
-                          style={{
-                            background: '#163e34',
-                            color: '#fff',
-                            border: 'none',
-                            padding: '6px 12px',
-                            borderRadius: 4,
-                            fontSize: '0.85rem',
-                            fontWeight: 600,
-                            cursor: 'pointer'
-                          }}
-                          onClick={() => {
-                            updateSingleControl('event', event.id, true)
-                          }}
-                        >
-                          {isEventPending ? 'Opening...' : 'Open Registration'}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isEventPending}
-                          style={{
-                            background: '#1d5a44',
-                            color: '#fff',
-                            border: 'none',
-                            padding: '6px 12px',
-                            borderRadius: 4,
-                            fontSize: '0.85rem',
-                            fontWeight: 600,
-                            cursor: 'pointer'
-                          }}
-                          onClick={() => {
-                            updateSingleControl('event', event.id, true)
-                          }}
-                        >
-                          Reopen Registration
-                        </button>
-                      </>
-                    )}
+                        <div className="form-fields">
+                          <label>
+                            <span>Opens</span>
+                            <input type="datetime-local" name="opens_at" defaultValue={localTime(c.opens_at)} />
+                          </label>
+                          <label>
+                            <span>Closes</span>
+                            <input type="datetime-local" name="closes_at" defaultValue={localTime(c.closes_at)} />
+                          </label>
+                        </div>
+                        <button type="submit" disabled={isEventPending}>Save Schedule</button>
+                      </form>
+                    </details>
                   </div>
-
-                  <details style={{ marginTop: 8 }}>
-                    <summary style={{ cursor: 'pointer', fontSize: '0.78rem', color: '#163e34' }}>
-                      Event Schedule Window
-                    </summary>
-                    <form
-                      className="inline"
-                      style={{ marginTop: 6, gap: 6, flexWrap: 'wrap' }}
-                      onSubmit={e => {
-                        e.preventDefault()
-                        const fd = new FormData(e.currentTarget)
-                        updateSingleControl('event', event.id, c.registration_open, {
-                          opens_at: String(fd.get('opens_at') || ''),
-                          closes_at: String(fd.get('closes_at') || '')
-                        })
-                      }}
-                    >
-                      <label style={{ fontSize: '0.75rem' }}>
-                        Opens
-                        <input type="datetime-local" name="opens_at" defaultValue={localTime(c.opens_at)} />
-                      </label>
-                      <label style={{ fontSize: '0.75rem' }}>
-                        Closes
-                        <input type="datetime-local" name="closes_at" defaultValue={localTime(c.closes_at)} />
-                      </label>
-                      <button type="submit" disabled={isEventPending} style={{ fontSize: '0.75rem', padding: '4px 8px' }}>
-                        Save
-                      </button>
-                    </form>
-                  </details>
-                </div>
-              </article>
-            )
-          })}
-        </div>
+                </article>
+              )
+            })}
+          </div>
+        )}
 
         {filteredEvents.length === 0 && (
-          <p style={{ textAlign: 'center', padding: '24px 0', color: '#666' }}>
-            No sports events match the current filter.
-          </p>
+          <div className="empty-events-state">
+            <p>No sports events match the current search or filter criteria.</p>
+            <button
+              type="button"
+              className="btn-outline-sm"
+              onClick={() => {
+                setCategoryFilter('')
+                setStatusFilter('all')
+                setSearchTerm('')
+              }}
+            >
+              Reset Filters
+            </button>
+          </div>
         )}
       </section>
 
       {/* =========================================================================
           REGISTRATION AUDIT HISTORY
           ========================================================================= */}
-      <details style={{ marginTop: 24, padding: 14, background: '#fff', border: '1px solid #d5dfcf', borderRadius: 8 }}>
-        <summary style={{ fontWeight: 700, cursor: 'pointer', fontSize: '1rem' }}>
+      <details className="reg-audit-history-box">
+        <summary className="audit-summary-title">
           Registration Audit History ({data.registrationHistory?.length ?? 0} recent actions)
         </summary>
-        <div style={{ marginTop: 12 }}>
+        <div className="audit-log-list">
           {data.registrationHistory?.map(h => (
-            <p key={h.id} style={{ fontSize: '0.82rem', margin: '4px 0', borderBottom: '1px solid #f0f0f0', paddingBottom: 4 }}>
-              <strong>{ist.format(new Date(h.recorded_at))} IST</strong> · <em>{h.action}</em> ({h.scope} /{' '}
+            <div key={h.id} className="audit-log-item">
+              <strong>{ist.format(new Date(h.recorded_at))} IST</strong> ·{' '}
+              <span className="audit-action">{h.action}</span> ({h.scope} /{' '}
               {data.events.find(e => e.id === h.target)?.name || h.target})
               {h.action === 'override'
                 ? ` · ${h.details?.operation} · ${data.teams.find(t => t.id === h.details?.team_id)?.name ?? ''}`
                 : ''}
               {h.details?.old_end !== h.details?.new_end
-                ? ` · Closing time ${(localTime(h.details?.old_end ?? null) || 'unset')} → ${(localTime(h.details?.new_end ?? null) || 'unset')} IST`
+                ? ` · Closes ${(localTime(h.details?.old_end ?? null) || 'unset')} → ${(localTime(h.details?.new_end ?? null) || 'unset')} IST`
                 : ''}
               {h.details?.old_start !== h.details?.new_start
-                ? ` · Opening time ${(localTime(h.details?.old_start ?? null) || 'unset')} → ${(localTime(h.details?.new_start ?? null) || 'unset')} IST`
+                ? ` · Opens ${(localTime(h.details?.old_start ?? null) || 'unset')} → ${(localTime(h.details?.new_start ?? null) || 'unset')} IST`
                 : ''}
-            </p>
+            </div>
           ))}
           {!data.registrationHistory?.length && (
-            <p style={{ fontSize: '0.85rem', color: '#666' }}>No registration changes logged yet.</p>
+            <p className="no-history-text">No registration changes logged yet.</p>
           )}
         </div>
       </details>

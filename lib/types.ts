@@ -39,8 +39,8 @@ export interface IndividualAwardsData {
   published_contributing?: number;
   sources?: Record<string, { id:string; catalog_name:string; name:string; status:string|null; pending_edit:boolean; winner:IndividualAthlete|null }>;
 }
-export interface SportEvent { status?:ResultStatus; pending_edit?:boolean; published_at?:string|null; updated_at?:string|null; id: string; name: string; kind: 'individual' | 'team'; category:Category; registration_open:boolean; team_limit:number|null; group_size:number|null; result_version:number }
-export interface Entry { is_draft:boolean; id: string; event_id: string; student_id: string | null; team_id: number }
+export interface SportEvent { status?:ResultStatus; pending_edit?:boolean; published_at?:string|null; updated_at?:string|null; id: string; name: string; kind: 'individual' | 'team'; category:Category; registration_open:boolean; team_limit:number|null; group_size:number|null; max_groups?:number|null; result_version:number }
+export interface Entry { is_draft:boolean; id: string; event_id: string; student_id: string | null; team_id: number; group_label?: 'A' | 'B' | null }
 export type Staff = { role: 'admin'; team_id: null } | { role: 'leader'; team_id: number }
 export interface Dashboard {participation?:import("./participation").Participation;schemaPending?:boolean; fixtures?:import('./fixtures').PublishedFixture[]; controls:RegistrationControl[]; registrationHistory?:RegistrationActivity[]; official?:OfficialBoard; history?:ResultAction[]; permissions?:string[]; registrationOpen:boolean; staff: Staff; teams: Team[]; students: Student[]; events: SportEvent[]; entries: Entry[]; members:Member[]; rules:Rule[]; drafts:Place[]; awards:Award[]; studentLimit:number|null }
 export interface Standing extends Team { points: number; scored: number; a_points:number; b_points:number; c_points:number; firsts:number; seconds:number; thirds:number; overall_rank:number; logo_url?:string }
@@ -52,7 +52,7 @@ export interface Rule { category:Category; first_points:number; second_points:nu
 export interface Place { event_id:string; place:number; entry_id:string }
 export interface Award { entry_id:string; place:number|null; points:number }
 export interface PublicEvent { published_at?:string|null; id:string; name:string; category:Category; completed:boolean }
-export interface PublicResult extends Award {event_id:string; team_id:number; winners:{name:string;photo:string|null}[]}
+export interface PublicResult extends Award {event_id:string; team_id:number; group_label?:'A'|'B'|null; winners:{name:string;photo:string|null}[]}
 
 export type ResultStatus='NOT_ENTERED'|'DRAFT'|'PUBLISHED'
 export interface ResultAction {event_id:string; action:string; recorded_at:string}
