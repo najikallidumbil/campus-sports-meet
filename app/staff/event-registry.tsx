@@ -67,28 +67,35 @@ export default function EventRegistry({
     })
   }, [events, entries, members, controls, teamId])
 
-  // Filter events
+  // Filter and sort events: open/available events first, closed events underneath
   const filteredEvents = useMemo(() => {
     const term = searchTerm.trim().toLowerCase()
-    return eventStates.filter(({ event, eff, completionState, hasEntries }) => {
-      // In 'registrations' tab, only show events with existing entries
-      if (section === 'registrations' && !hasEntries) return false
+    return eventStates
+      .filter(({ event, eff, completionState, hasEntries }) => {
+        // In 'registrations' tab, only show events with existing entries
+        if (section === 'registrations' && !hasEntries) return false
 
-      // Category filter
-      if (categoryFilter && event.category !== categoryFilter) return false
+        // Category filter
+        if (categoryFilter && event.category !== categoryFilter) return false
 
-      // Search term
-      if (term && !event.name.toLowerCase().includes(term)) return false
+        // Search term
+        if (term && !event.name.toLowerCase().includes(term)) return false
 
-      // Status filter
-      if (statusFilter === 'open' && !eff.isOpen) return false
-      if (statusFilter === 'closed' && eff.isOpen) return false
-      if (statusFilter === 'not_registered' && completionState !== 'not_registered') return false
-      if (statusFilter === 'partially_registered' && completionState !== 'partially_registered') return false
-      if (statusFilter === 'fully_registered' && completionState !== 'fully_registered') return false
+        // Status filter
+        if (statusFilter === 'open' && !eff.isOpen) return false
+        if (statusFilter === 'closed' && eff.isOpen) return false
+        if (statusFilter === 'not_registered' && completionState !== 'not_registered') return false
+        if (statusFilter === 'partially_registered' && completionState !== 'partially_registered') return false
+        if (statusFilter === 'fully_registered' && completionState !== 'fully_registered') return false
 
-      return true
-    })
+        return true
+      })
+      .sort((a, b) => {
+        if (a.eff.isOpen !== b.eff.isOpen) {
+          return a.eff.isOpen ? -1 : 1
+        }
+        return a.event.name.localeCompare(b.event.name)
+      })
   }, [eventStates, section, categoryFilter, searchTerm, statusFilter])
 
   const totalRegisteredEvents = eventStates.filter(s => s.hasEntries).length
