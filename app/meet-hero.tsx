@@ -1,12 +1,12 @@
 import ManualDownload from './manual-download'
 import Link from 'next/link'
-import { TrackPrint, BrandMark } from './wafy-brand'
+import { TrackPrint } from './wafy-brand'
 
 export default function MeetHero() {
   const edition = [process.env.MEET_INSTITUTION, process.env.MEET_EDITION, process.env.MEET_YEAR].filter(Boolean).join(' · ')
 
   return (
-    <section className="programme-cover">
+    <section className="programme-cover hero-3d-stage">
       <div className="cover-copy">
         <div className="cover-badge">
           <span className="cover-badge-pill">WAFY SPORTS</span>
@@ -15,8 +15,12 @@ export default function MeetHero() {
 
         <h1 className="hero-title">
           CAMPUS<br />
-          <em>SPORTS MEET</em>
+          <em>SPORTS 2K26</em>
         </h1>
+
+        <p className="hero-subtitle">
+          Live standings, official results, fixtures &amp; championship leaderboards — built for every track, court, and house.
+        </p>
 
         <div className="cover-actions">
           <Link className="hero-action-primary" href="/results">
@@ -34,14 +38,9 @@ export default function MeetHero() {
         </div>
       </div>
 
-      {/* Desktop sports editorial graphic — hidden on mobile to prevent narrow squished text column */}
-      <div className="hero-graphic-desktop" aria-hidden="true">
+      {/* Responsive 3D colour-graded W letter banner (right side on laptop, stacked card on mobile) */}
+      <div className="hero-graphic-banner" aria-hidden="true">
         <TrackPrint />
-      </div>
-
-      {/* Subtle mobile background accent mark */}
-      <div className="hero-accent-mobile" aria-hidden="true">
-        <BrandMark />
       </div>
     </section>
   )

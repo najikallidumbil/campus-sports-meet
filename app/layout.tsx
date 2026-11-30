@@ -4,6 +4,7 @@ import Link from 'next/link'
 import './globals.css'
 import './championship.css'
 import './wafy.css'
+import './awwwards-3d.css'
 import {BrandMark} from './wafy-brand'
 import Masthead from './masthead'
 

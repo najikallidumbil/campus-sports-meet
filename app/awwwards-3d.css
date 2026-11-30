@@ -1,0 +1,629 @@
+/* ==========================================================================
+   WAFY SPORTS — Awwwards-Grade 3D & Kinetic Design System
+   Palette anchored to the Campus Sports Meet Prism Logo
+   ========================================================================== */
+
+:root {
+  --ink-950: #150B3B;
+  --ink-900: #1E1052;
+  --ink-800: #2C1B6E;
+  --violet: #5D1DF2;
+  --magenta: #E60067;
+  --orange: #FF7A00;
+  --gold: #FFB800;
+  --cyan: #00AEEF;
+
+  --prism-grad: linear-gradient(135deg, #FFB800 0%, #FF7A00 30%, #E60067 66%, #5D1DF2 100%);
+  --prism-grad-cool: linear-gradient(135deg, #00AEEF 0%, #5D1DF2 55%, #E60067 100%);
+  --dark-stage-grad:
+    radial-gradient(110% 90% at 92% 4%, rgba(93, 29, 242, 0.36) 0%, transparent 56%),
+    radial-gradient(75% 75% at 6% 96%, rgba(230, 0, 103, 0.24) 0%, transparent 52%),
+    radial-gradient(60% 60% at 50% 0%, rgba(255, 122, 0, 0.14) 0%, transparent 50%),
+    linear-gradient(145deg, #150B3B 0%, #1F1154 54%, #110830 100%);
+
+  --ease-awwwards: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-3d:
+    0 14px 36px -12px rgba(21, 11, 59, 0.16),
+    0 4px 12px -2px rgba(93, 29, 242, 0.08);
+  --shadow-3d-hover:
+    0 24px 52px -12px rgba(21, 11, 59, 0.26),
+    0 8px 22px -4px rgba(255, 122, 0, 0.18);
+  --shadow-dark-3d:
+    0 28px 64px -16px rgba(14, 7, 42, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+}
+
+/* --- Ambient Canvas --- */
+body {
+  background-color: #F7F6FB;
+  background-image:
+    radial-gradient(900px 520px at 95% -5%, rgba(93, 29, 242, 0.07), transparent 60%),
+    radial-gradient(700px 440px at 0% 25%, rgba(255, 122, 0, 0.06), transparent 60%),
+    radial-gradient(800px 500px at 85% 85%, rgba(0, 174, 239, 0.05), transparent 60%);
+  background-attachment: fixed;
+  color: var(--ink-950);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* --- Glassmorphic Sticky Masthead --- */
+.app-header.masthead {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(247, 246, 251, 0.84);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border-bottom: 1px solid rgba(21, 11, 59, 0.09);
+  box-shadow: 0 8px 30px -14px rgba(21, 11, 59, 0.12);
+}
+
+.app-header .brand {
+  transition: transform 0.25s var(--ease-awwwards);
+}
+
+.app-header .brand:hover {
+  transform: translateY(-1px) scale(1.015);
+}
+
+@media (min-width: 769px) {
+  .desktop-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .mobile-menu-btn {
+    display: none;
+  }
+}
+
+.desktop-nav-link {
+  position: relative;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: var(--ink-950);
+  transition: background-color 0.22s var(--ease-awwwards), color 0.22s var(--ease-awwwards), transform 0.22s var(--ease-awwwards);
+}
+
+.desktop-nav-link:hover {
+  background: rgba(93, 29, 242, 0.09);
+  color: var(--violet);
+  transform: translateY(-1px);
+}
+
+.desktop-nav-link.active,
+.desktop-nav-link[aria-current="page"] {
+  background: #EFE9FA;
+  color: var(--violet);
+  box-shadow: inset 0 0 0 1px rgba(93, 29, 242, 0.2);
+}
+
+.app-header .nav-action-btn,
+.masthead nav a:last-child {
+  background: var(--ink-950);
+  color: #FFFFFF;
+  border-radius: 999px;
+  padding: 9px 18px;
+  font-weight: 700;
+  font-size: 0.86rem;
+  box-shadow: 0 8px 20px -6px rgba(21, 11, 59, 0.38);
+  transition: transform 0.25s var(--ease-awwwards), box-shadow 0.25s var(--ease-awwwards), background 0.25s var(--ease-awwwards);
+}
+
+.app-header .nav-action-btn:hover,
+.masthead nav a:last-child:hover {
+  background: var(--violet);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px -6px rgba(93, 29, 242, 0.45);
+}
+
+/* --- 3D Editorial Homepage Hero --- */
+.hero-3d-stage.programme-cover {
+  display: grid;
+  grid-template-columns: 6fr 5fr;
+  align-items: stretch;
+  background: #FFFFFF;
+  border: 1px solid rgba(21, 11, 59, 0.09);
+  border-radius: 26px;
+  padding: clamp(20px, 3vw, 34px);
+  padding-left: clamp(22px, 4vw, 52px);
+  box-shadow: var(--shadow-3d);
+  gap: clamp(18px, 3vw, 36px);
+  margin-top: clamp(14px, 2.5vw, 32px);
+}
+
+.hero-3d-stage .cover-copy {
+  padding: clamp(10px, 2vw, 24px) 0;
+}
+
+.cover-badge-pill {
+  background: var(--prism-grad);
+  color: #FFFFFF;
+  border-radius: 999px;
+  padding: 5px 13px;
+  box-shadow: 0 6px 16px -4px rgba(230, 0, 103, 0.4);
+}
+
+.hero-title {
+  letter-spacing: -0.055em;
+  line-height: 0.88;
+}
+
+.hero-title em {
+  background: var(--prism-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-right: 0.06em;
+}
+
+.hero-subtitle {
+  margin: 0 0 24px;
+  max-width: 44ch;
+  font-size: clamp(0.95rem, 1.25vw, 1.08rem);
+  line-height: 1.55;
+  color: #514A70;
+}
+
+.hero-action-primary {
+  position: relative;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ink-950);
+  color: #FFFFFF;
+  padding: 14px 28px;
+  box-shadow: 0 14px 30px -8px rgba(21, 11, 59, 0.45);
+  transition: transform 0.28s var(--ease-awwwards), box-shadow 0.28s var(--ease-awwwards), background 0.28s var(--ease-awwwards);
+}
+
+.hero-action-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.22) 50%, transparent 75%);
+  transform: translateX(-120%);
+  transition: transform 0.65s var(--ease-awwwards);
+}
+
+.hero-action-primary:hover {
+  background: var(--violet);
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 20px 40px -10px rgba(93, 29, 242, 0.5);
+}
+
+.hero-action-primary:hover::after {
+  transform: translateX(120%);
+}
+
+.hero-action-secondary {
+  border-radius: 999px;
+  padding: 8px 14px;
+  text-decoration: none;
+  background: #F7F6FB;
+  border: 1px solid #D4CDE6;
+  transition: all 0.22s var(--ease-awwwards);
+}
+
+.hero-action-secondary:hover {
+  background: #EFE9FA;
+  border-color: var(--violet);
+  color: var(--violet);
+  transform: translateY(-2px);
+}
+
+.hero-graphic-banner {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: var(--shadow-dark-3d);
+  min-height: 210px;
+}
+
+.hero-graphic-banner .w-banner-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  clip-path: none;
+}
+
+.hero-graphic-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.14) 48%, transparent 72%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+@media (min-width: 769px) {
+  .hero-graphic-banner {
+    min-height: 360px;
+    max-height: 440px;
+    transform: perspective(1100px) rotateY(-4deg) rotateX(1.5deg);
+    transition: transform 0.55s var(--ease-awwwards), box-shadow 0.55s var(--ease-awwwards);
+  }
+  .hero-3d-stage:hover .hero-graphic-banner {
+    transform: perspective(1100px) rotateY(-1deg) rotateX(0.5deg) translateY(-4px);
+    box-shadow: 0 32px 70px -16px rgba(21, 11, 59, 0.55);
+  }
+}
+
+/* --- 3D Bento Stat Strip --- */
+.programme-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  border: 0;
+  padding: 0;
+  margin: 20px 0 28px;
+}
+
+.programme-facts > div {
+  background: #FFFFFF;
+  border: 1px solid rgba(21, 11, 59, 0.09);
+  border-top: 4px solid var(--violet);
+  border-radius: 16px;
+  padding: 18px 20px;
+  display: grid;
+  gap: 4px;
+  box-shadow: var(--shadow-3d);
+  transition: transform 0.28s var(--ease-awwwards), box-shadow 0.28s var(--ease-awwwards);
+}
+
+.programme-facts > div:nth-child(2) { border-top-color: var(--orange); }
+.programme-facts > div:nth-child(3) { border-top-color: var(--magenta); }
+.programme-facts > div:nth-child(4) { border-top-color: var(--cyan); }
+
+.programme-facts > div:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-3d-hover);
+}
+
+.programme-facts strong {
+  font-size: clamp(28px, 3vw, 42px);
+  line-height: 1;
+  color: var(--ink-950);
+  font-variant-numeric: tabular-nums;
+}
+
+.programme-facts span {
+  color: #514A70;
+  font-weight: 600;
+}
+
+/* --- 3D Dark Broadcast & Championship Stages --- */
+.broadcast,
+.home-coverage > .broadcast,
+.live-individual-championship,
+.award-stage,
+.match-strip,
+.race-hero,
+.login-brand,
+.draw-portal > h2 {
+  background: var(--dark-stage-grad);
+  border-radius: 24px;
+  box-shadow: var(--shadow-dark-3d);
+  border-top: 0;
+  position: relative;
+}
+
+.broadcast,
+.live-individual-championship {
+  border-top: 4px solid transparent;
+  border-image: var(--prism-grad) 1;
+  border-radius: 20px;
+}
+
+.broadcast .score-lane {
+  border-radius: 16px;
+  transition: background-color 0.25s var(--ease-awwwards), transform 0.25s var(--ease-awwwards);
+}
+
+.broadcast .score-lane:hover {
+  background: rgba(255, 255, 255, 0.05);
+  transform: translateY(-3px);
+}
+
+/* --- 3D Podiums & Cards --- */
+.team-block,
+.race-card,
+.fixture-sheet,
+.match-card,
+.category-split,
+.empty-state,
+.card,
+.panel,
+form:not(.login) {
+  border-radius: 18px;
+  border-color: rgba(21, 11, 59, 0.1);
+  box-shadow: var(--shadow-3d);
+  transition: transform 0.32s var(--ease-awwwards), box-shadow 0.32s var(--ease-awwwards), border-color 0.32s var(--ease-awwwards);
+}
+
+.team-block:hover,
+.card:hover,
+.metric-grid > a:hover,
+.club-grid > a:hover,
+.category-links > a:hover,
+.match-card:hover {
+  transform: perspective(900px) translateY(-5px) rotateX(1.5deg);
+  box-shadow: var(--shadow-3d-hover);
+}
+
+.team-block.medal-1,
+.champ-podium .medal-1 {
+  background: var(--dark-stage-grad);
+  box-shadow: 0 24px 54px -14px rgba(21, 11, 59, 0.55), 0 0 0 1px rgba(255, 184, 0, 0.35) inset;
+}
+
+.club-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 16px;
+  border: 0;
+  background: transparent;
+}
+
+.club-grid > a {
+  border-radius: 18px;
+  border: 1px solid rgba(21, 11, 59, 0.09);
+  border-top: 4px solid var(--violet);
+  background: #FFFFFF;
+  box-shadow: var(--shadow-3d);
+  min-width: 0;
+}
+
+.club-grid > a:nth-child(2n) { border-top-color: var(--orange); }
+.club-grid > a:nth-child(3n) { border-top-color: var(--magenta); }
+
+.category-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 14px;
+  border: 0;
+  background: transparent;
+}
+
+.category-links > a {
+  background: #FFFFFF;
+  border: 1px solid rgba(21, 11, 59, 0.09);
+  border-radius: 18px;
+  padding: 18px 22px;
+  box-shadow: var(--shadow-3d);
+}
+
+.match-centre {
+  background: linear-gradient(160deg, #FFFFFF 0%, #EFE9FA 100%);
+  border: 1px solid rgba(93, 29, 242, 0.15);
+  border-top: 5px solid var(--orange);
+  border-radius: 22px;
+  box-shadow: var(--shadow-3d);
+}
+
+/* --- Tactile 3D Buttons & Inputs --- */
+button:not(.inline):not(.portal-nav-toggle):not(.mobile-menu-btn):not(.password-toggle):not(.drawer-close) {
+  border-radius: 10px;
+  box-shadow: 0 6px 16px -6px rgba(21, 11, 59, 0.35);
+  transition: transform 0.2s var(--ease-awwwards), box-shadow 0.2s var(--ease-awwwards), background-color 0.2s var(--ease-awwwards);
+}
+
+button:not(.inline):not(.portal-nav-toggle):not(.mobile-menu-btn):not(.password-toggle):not(.drawer-close):hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -6px rgba(93, 29, 242, 0.35);
+}
+
+button:not(.inline):not(.portal-nav-toggle):not(.mobile-menu-btn):not(.password-toggle):not(.drawer-close):active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  border-radius: 10px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--violet);
+  box-shadow: 0 0 0 3px rgba(93, 29, 242, 0.16);
+}
+
+/* --- Modern Footer --- */
+.meet-footer {
+  background: var(--dark-stage-grad);
+  border-top: 4px solid transparent;
+  border-image: var(--prism-grad) 1;
+  color: #FFFFFF;
+}
+
+.meet-footer a {
+  color: #E5E1F5;
+  transition: color 0.2s ease;
+}
+
+.meet-footer a:hover {
+  color: var(--gold);
+}
+
+/* --- Admin & Staff Portal 3D Polish --- */
+.portal aside {
+  background: var(--dark-stage-grad);
+  box-shadow: 6px 0 30px -10px rgba(21, 11, 59, 0.35);
+}
+
+.portal-top {
+  background: rgba(247, 246, 251, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.manager-side.desktop-only {
+  border-radius: 18px;
+  box-shadow: var(--shadow-3d);
+}
+
+.manager-content .team-banner {
+  background: var(--dark-stage-grad);
+  border-radius: 20px;
+  box-shadow: var(--shadow-dark-3d);
+}
+
+/* --- Kinetic Animations (Respecting Reduced Motion) --- */
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes prismFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes livePulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 122, 0, 0.7);
+  }
+  50% {
+    transform: scale(1.2);
+    box-shadow: 0 0 0 7px rgba(255, 122, 0, 0);
+  }
+}
+
+@keyframes wFloat {
+  0%, 100% {
+    transform: translate(88px, 64px) scale(3.75);
+  }
+  50% {
+    transform: translate(88px, 54px) scale(3.82);
+  }
+}
+
+@keyframes bannerSweep {
+  0%, 100% {
+    transform: translateX(-120%);
+  }
+  45%, 55% {
+    transform: translateX(120%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-3d-stage {
+    animation: riseIn 0.55s var(--ease-awwwards) both;
+  }
+  .programme-facts {
+    animation: riseIn 0.6s var(--ease-awwwards) 0.08s both;
+  }
+  .w-banner-float {
+    animation: wFloat 4.8s ease-in-out infinite;
+  }
+  .hero-graphic-banner::after {
+    animation: bannerSweep 5.5s var(--ease-awwwards) infinite;
+  }
+  .live-dot {
+    animation: livePulse 1.8s ease-in-out infinite;
+  }
+}
+
+/* --- Phone / Mobile Responsive Excellence --- */
+@media (max-width: 768px) {
+  .desktop-nav {
+    display: none;
+  }
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+  .hero-3d-stage.programme-cover {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    border-radius: 20px;
+    padding: 16px 16px 20px;
+    margin-top: 12px;
+  }
+  .hero-graphic-banner {
+    order: -1;
+    height: clamp(180px, 44vw, 240px);
+    min-height: 180px;
+    border-radius: 16px;
+  }
+  .hero-action-primary {
+    width: 100%;
+    text-align: center;
+  }
+  .hero-secondary-group {
+    width: 100%;
+    gap: 8px;
+  }
+  .hero-action-secondary {
+    flex: 1 1 auto;
+    justify-content: center;
+    font-size: 0.88rem;
+  }
+  .programme-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 14px 0 22px;
+  }
+  .programme-facts > div {
+    padding: 14px;
+    border-radius: 14px;
+  }
+  .club-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .club-grid > a {
+    display: grid;
+    grid-template-columns: 50px minmax(0, 1fr);
+    align-items: center;
+    gap: 2px 14px;
+    padding: 14px 16px;
+    margin-top: 0;
+    border-top: 1px solid rgba(21, 11, 59, 0.09);
+    border-inline-start: 4px solid var(--violet);
+  }
+  .club-grid > a:nth-child(2n) {
+    border-top-color: rgba(21, 11, 59, 0.09);
+    border-inline-start-color: var(--orange);
+  }
+  .club-grid > a:nth-child(3n) {
+    border-top-color: rgba(21, 11, 59, 0.09);
+    border-inline-start-color: var(--magenta);
+  }
+  .category-links {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .broadcast,
+  .home-coverage > .broadcast,
+  .live-individual-championship,
+  .award-stage,
+  .match-strip,
+  .race-hero {
+    border-radius: 18px;
+  }
+  .team-block:hover,
+  .card:hover,
+  .metric-grid > a:hover,
+  .club-grid > a:hover,
+  .category-links > a:hover,
+  .match-card:hover {
+    transform: none;
+  }
+}

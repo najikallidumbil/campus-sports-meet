@@ -35,7 +35,7 @@ Categories A and B are individual and C is team-based. Initial podium points are
 
 ## Registration policy
 
-Each team has two places per Category A event, three places for Sudoku and Category B Swimming events (Swimming Freestyle, Swimming Backstroke), and two places for all other Category B events by default.
+Each team has two places per Category A event and two places per Category B event by default.
 
 ### Category C Multi-Group Rules (Football, Volleyball & Badminton)
 - **Football:** Category C, Group size: 10 students, max 2 groups per main team (Group A and Group B), max 20 distinct students per main team, up to 6 groups across all 3 teams.

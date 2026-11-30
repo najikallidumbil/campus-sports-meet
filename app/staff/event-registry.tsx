@@ -3,6 +3,7 @@ import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import type { SportEvent, Entry, Member, RegistrationControl } from '@/lib/types'
 import { getEffectiveRegistrationStatus } from '@/lib/registration-policy'
+import { useRefresh } from '../auto-refresh'
 
 interface EventRegistryProps {
   events: SportEvent[]
@@ -21,6 +22,7 @@ export default function EventRegistry({
   teamId,
   section
 }: EventRegistryProps) {
+  useRefresh(5000)
   const [categoryFilter, setCategoryFilter] = useState<string>('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [searchTerm, setSearchTerm] = useState<string>('')
@@ -222,14 +224,18 @@ export default function EventRegistry({
                     {eff.isOpen ? (
                       <span className="badge-avail-open">
                         <span className="pulse-dot" aria-hidden="true" />
-                        Open
+                        {eff.isReplacementOnly ? 'Replacement Open' : 'Registration Open'}
                       </span>
                     ) : eff.statusText === 'Blocked' ? (
                       <span className="badge-avail-blocked">
                         ⚠ {eff.reasonMessage.replace('Blocked by ', '')}
                       </span>
+                    ) : eff.lifecycleStatus === 'coming_soon' ? (
+                      <span className="badge-avail-blocked">◷ Coming Soon</span>
+                    ) : eff.lifecycleStatus === 'replacement_closed' ? (
+                      <span className="badge-avail-closed">🔒 Replacement Closed</span>
                     ) : (
-                      <span className="badge-avail-closed">🔒 Closed</span>
+                      <span className="badge-avail-closed">🔒 Registration Closed</span>
                     )}
 
                     {/* Completion State */}
@@ -261,12 +267,26 @@ export default function EventRegistry({
                   prefetch={false}
                   href={`/staff/${section}?event=${event.id}`}
                   className={`event-action-btn ${
-                    !eff.isOpen ? 'btn-view' : isCompleted ? 'btn-manage-full' : registeredCount > 0 ? 'btn-manage' : 'btn-register'
+                    !eff.isOpen
+                      ? 'btn-view'
+                      : eff.isReplacementOnly && registeredCount === 0
+                      ? 'btn-view'
+                      : isCompleted
+                      ? 'btn-manage-full'
+                      : registeredCount > 0
+                      ? 'btn-manage'
+                      : 'btn-register'
                   }`}
                   aria-label={`${!eff.isOpen ? 'View entries for' : registeredCount > 0 ? 'Manage entries for' : 'Register entries for'} ${event.name}`}
                 >
                   {!eff.isOpen ? (
-                    <>View Lineup <span className="btn-arrow" aria-hidden="true">↗</span></>
+                    <>{eff.lifecycleStatus === 'coming_soon' ? 'Coming Soon' : 'View Lineup'} <span className="btn-arrow" aria-hidden="true">↗</span></>
+                  ) : eff.isReplacementOnly ? (
+                    registeredCount > 0 ? (
+                      <>Replace <span className="btn-arrow" aria-hidden="true">✎</span></>
+                    ) : (
+                      <>View Only <span className="btn-arrow" aria-hidden="true">↗</span></>
+                    )
                   ) : isCompleted ? (
                     <>Manage <span className="btn-arrow" aria-hidden="true">✎</span></>
                   ) : registeredCount > 0 ? (

@@ -109,7 +109,7 @@ Migration 2026112904 introduces schedule management and live programme tracking:
 - `events`:
   - `max_groups integer not null default 1 check(max_groups in (1, 2))`: Football = 2, Volleyball = 2, Badminton (Doubles) = 2; other events = 1.
   - `group_size`: Football = 10, Volleyball = 8, Badminton (Doubles) = 2.
-  - `team_limit` (Category B individual events): Sudoku = 3, Swimming Freestyle = 3, Swimming Backstroke = 3; all other Category B individual events = 2.
+  - `team_limit` (Category B individual events): 2 participants per team for all Category B individual events.
 - `entries`:
   - `group_label text not null default 'A' check(group_label in ('A', 'B'))`.
   - Unique index: `entries(event_id, team_id, group_label) where kind = 'team'`.

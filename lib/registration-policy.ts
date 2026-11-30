@@ -1,4 +1,4 @@
-import type {Dashboard,SportEvent,RegistrationControl} from './types'
+import type {Dashboard,SportEvent,RegistrationControl,RegistrationStatus} from './types'
 
 export function timeWindowOpen(c:RegistrationControl,now=Date.now()) {
   return (!c.opens_at || Date.parse(c.opens_at)<=now) && (!c.closes_at || now<Date.parse(c.closes_at))
@@ -19,6 +19,9 @@ export type BlockingReason =
 
 export interface EffectiveRegistrationStatus {
   isOpen: boolean
+  isReplacementOnly: boolean
+  lifecycleStatus: RegistrationStatus
+  lifecycleLabel: string
   individualStoredOpen: boolean
   categoryStoredOpen: boolean
   globalStoredOpen: boolean
@@ -32,6 +35,14 @@ export interface EffectiveRegistrationStatus {
   teamNotice: string | null
 }
 
+const LIFECYCLE_LABELS: Record<RegistrationStatus, string> = {
+  coming_soon: 'Coming Soon',
+  registration_open: 'Registration Open',
+  registration_closed: 'Registration Closed',
+  replacement_open: 'Replacement Open',
+  replacement_closed: 'Replacement Closed'
+}
+
 export function getEffectiveRegistrationStatus(
   data: { controls: RegistrationControl[] },
   event: SportEvent,
@@ -42,6 +53,12 @@ export function getEffectiveRegistrationStatus(
   const eventControl = data.controls.find(c => c.scope === 'event' && c.target === event.id)
 
   const individualStoredOpen = eventControl ? eventControl.registration_open : (event.registration_open ?? false)
+  const lifecycleStatus: RegistrationStatus =
+    eventControl?.registration_status ??
+    event.registration_status ??
+    (individualStoredOpen ? 'registration_open' : 'registration_closed')
+  const lifecycleLabel = LIFECYCLE_LABELS[lifecycleStatus]
+
   const categoryStoredOpen = catControl ? catControl.registration_open : true
   const globalStoredOpen = globControl ? globControl.registration_open : true
 
@@ -52,8 +69,12 @@ export function getEffectiveRegistrationStatus(
   const isOpen = individualWindowOpen && categoryWindowOpen && globalWindowOpen
 
   if (isOpen) {
+    const isReplacementOnly = lifecycleStatus === 'replacement_open'
     return {
       isOpen: true,
+      isReplacementOnly,
+      lifecycleStatus,
+      lifecycleLabel,
       individualStoredOpen,
       categoryStoredOpen,
       globalStoredOpen,
@@ -62,7 +83,7 @@ export function getEffectiveRegistrationStatus(
       globalWindowOpen,
       statusText: 'Accepting Entries',
       blockingReason: 'none',
-      reasonMessage: 'Accepting entries',
+      reasonMessage: isReplacementOnly ? 'Replacement window open for existing participants' : 'Accepting entries',
       adminNotice: null,
       teamNotice: null
     }
@@ -70,8 +91,17 @@ export function getEffectiveRegistrationStatus(
 
   // If individually closed (stored switch off)
   if (!individualStoredOpen) {
+    const closedMsg =
+      lifecycleStatus === 'coming_soon'
+        ? 'Registration is coming soon for this event.'
+        : lifecycleStatus === 'replacement_closed'
+        ? 'Replacement window is closed for this event.'
+        : 'Registration is closed for this event.'
     return {
       isOpen: false,
+      isReplacementOnly: false,
+      lifecycleStatus,
+      lifecycleLabel,
       individualStoredOpen,
       categoryStoredOpen,
       globalStoredOpen,
@@ -80,9 +110,9 @@ export function getEffectiveRegistrationStatus(
       globalWindowOpen,
       statusText: 'Registration Closed',
       blockingReason: 'individual',
-      reasonMessage: 'Registration is closed for this event.',
+      reasonMessage: closedMsg,
       adminNotice: null,
-      teamNotice: 'Registration is closed for this event.'
+      teamNotice: closedMsg
     }
   }
 
@@ -90,12 +120,6 @@ export function getEffectiveRegistrationStatus(
   if (!globalStoredOpen || !categoryStoredOpen) {
     const blockingReason: BlockingReason =
       !globalStoredOpen && !categoryStoredOpen ? 'multiple' : !globalStoredOpen ? 'global' : 'category'
-    const higherLevelDesc =
-      !globalStoredOpen && !categoryStoredOpen
-        ? 'category or global registration setting'
-        : !globalStoredOpen
-        ? 'global registration setting'
-        : `Category ${event.category} registration setting`
 
     const specificReason =
       !globalStoredOpen && !categoryStoredOpen
@@ -106,6 +130,9 @@ export function getEffectiveRegistrationStatus(
 
     return {
       isOpen: false,
+      isReplacementOnly: false,
+      lifecycleStatus,
+      lifecycleLabel,
       individualStoredOpen,
       categoryStoredOpen,
       globalStoredOpen,
@@ -129,6 +156,9 @@ export function getEffectiveRegistrationStatus(
   if (expiredControl) {
     return {
       isOpen: false,
+      isReplacementOnly: false,
+      lifecycleStatus,
+      lifecycleLabel,
       individualStoredOpen,
       categoryStoredOpen,
       globalStoredOpen,
@@ -151,6 +181,9 @@ export function getEffectiveRegistrationStatus(
   if (futureControl) {
     return {
       isOpen: false,
+      isReplacementOnly: false,
+      lifecycleStatus,
+      lifecycleLabel,
       individualStoredOpen,
       categoryStoredOpen,
       globalStoredOpen,
@@ -167,6 +200,9 @@ export function getEffectiveRegistrationStatus(
 
   return {
     isOpen: false,
+    isReplacementOnly: false,
+    lifecycleStatus,
+    lifecycleLabel,
     individualStoredOpen,
     categoryStoredOpen,
     globalStoredOpen,

@@ -1,18 +1,59 @@
-import Link from 'next/link'
-import {requireAdmin} from '@/lib/admin'
-import {pageNumber,type Params} from '@/lib/admin-data'
-import {missingSchema} from '@/lib/sports'
-import Photo from '../photo'
-import {moduleData} from '@/lib/admin-data'
-import {Management} from './management'
-interface Row {team:string;team_id:number;event:string;event_id:string;capacity:number;opened:boolean;submitted:boolean;used:number;people:{id:string;name:string;photo:string|null}[]}
-export default async function RegistrationList({q}:{q:Params}){
- const {db}=await requireAdmin(),page=pageNumber(q.page)
- let data:{rows:Row[];teams:{id:number;name:string}[]}
- try{data=await db('rpc/admin_registration_page','POST',{view_name:q.view??'event',team_filter:/^[123]$/.test(q.team??'')?Number(q.team):null,category_filter:q.category||null,search_term:q.q?.slice(0,80)??'',page_number:page})}
- catch(error){if(!missingSchema(error))throw error;return <Management data={await moduleData('registrations',q)} section="registrations" q={q}/>}
- const url=(p:number)=>'?'+new URLSearchParams({view:q.view??'event',team:q.team??'',category:q.category??'',q:q.q??'',page:String(p)})
- return <><form className="admin-filters"><label>View<select name="view" defaultValue={q.view}>{['event','team','student'].map(v=><option key={v}>{v}</option>)}</select></label><label>Team<select name="team" defaultValue={q.team}><option value="">All teams</option>{data.teams.map(t=><option value={t.id} key={t.id}>{t.name}</option>)}</select></label><label>Category<select name="category" defaultValue={q.category}><option value="">All categories</option>{['A','B','C'].map(c=><option key={c}>{c}</option>)}</select></label><label>Search<input name="q" defaultValue={q.q}/></label><button>Filter</button></form>
- {data.rows.slice(0,12).map(r=><article className="roster-row" key={r.event_id+r.team_id+(r.people[0]?.id??'')}><strong><Link prefetch={false} href={'?event='+r.event_id+'&team='+r.team_id}>{r.event} · {r.team}</Link></strong><span>{!r.opened?'Registration Closed':r.used===r.capacity&&r.submitted?'Completed':r.used?'Partially Registered':'Not Registered'} · {Math.max(0,r.capacity-r.used)} slots available</span><div>{r.people.map(p=><span key={p.id}><Photo src={p.photo} name=""/>{p.name} </span>)}</div></article>)}
- {!data.rows.length&&<p>No matching registrations.</p>}<div className="module-nav">{page>1&&<Link prefetch={false} href={url(page-1)}>Previous</Link>}{data.rows.length>12&&<Link prefetch={false} href={url(page+1)}>Next</Link>}</div></>
+import { requireAdmin } from '@/lib/admin'
+import { type Params, moduleData } from '@/lib/admin-data'
+import { missingSchema } from '@/lib/sports'
+import type { SportEvent, Team, Entry, Member, RegistrationControl, Student } from '@/lib/types'
+import { Management } from './management'
+import RegistrationChecker from './registration-checker'
+
+export default async function RegistrationList({ q }: { q: Params }) {
+  const { db } = await requireAdmin()
+
+  async function paged<T>(path: string) {
+    const list: T[] = []
+    for (;;) {
+      const part = await db<T[]>(path + '&limit=250&offset=' + list.length)
+      list.push(...part)
+      if (part.length < 250) return list
+    }
+  }
+
+  try {
+    const [events, teams, controls, entries, members] = await Promise.all([
+      db<SportEvent[]>('events?select=id,name,kind,category,team_limit,group_size,max_groups,registration_open,catalog_name&order=name'),
+      db<Team[]>('teams?order=id'),
+      db<RegistrationControl[]>('registration_controls?select=scope,target,registration_open,opens_at,closes_at'),
+      paged<Entry>('entries?select=id,event_id,team_id,kind,student_id,is_draft,group_label&order=id'),
+      paged<Member>('entry_members?select=entry_id,student_id,event_id,team_id&order=event_id,student_id')
+    ])
+
+    const studentIds = [...new Set(members.map(m => m.student_id))]
+    const students: Student[] = []
+    for (let i = 0; i < studentIds.length; i += 100) {
+      const chunk = studentIds.slice(i, i + 100).join(',')
+      const part = await db<Student[]>(`students?id=in.(${chunk})`)
+      students.push(
+        ...part.map(s => ({
+          ...s,
+          photo_url: s.photo_url || s.profile_photo_url || s.image_link
+        }))
+      )
+    }
+
+    return (
+      <RegistrationChecker
+        events={events}
+        teams={teams}
+        entries={entries}
+        members={members}
+        students={students}
+        controls={controls}
+        initialTeam={/^[123]$/.test(q.team ?? '') ? q.team : ''}
+        initialCategory={q.category ?? ''}
+        initialQuery={q.q ?? ''}
+      />
+    )
+  } catch (error) {
+    if (!missingSchema(error)) throw error
+    return <Management data={await moduleData('registrations', q)} section="registrations" q={q} />
+  }
 }

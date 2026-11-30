@@ -97,10 +97,10 @@ export function VisibilityControl({
     >
       <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12}}>
         <div>
-          <small style={{textTransform: 'uppercase', letterSpacing: 0.5, color: '#0B3B2E', fontWeight: 700}}>
+          <small style={{textTransform: 'uppercase', letterSpacing: 0.5, color: '#150B3B', fontWeight: 700}}>
             Public Visibility Control
           </small>
-          <h3 style={{margin: '4px 0 8px', fontSize: 20, color: '#0B3B2E'}}>
+          <h3 style={{margin: '4px 0 8px', fontSize: 20, color: '#150B3B'}}>
             Show Public Individual Championship Leaderboard
           </h3>
           <p style={{margin: 0, fontSize: 13, color: '#555', maxWidth: 640}}>
@@ -119,8 +119,8 @@ export function VisibilityControl({
               fontWeight: 800,
               fontSize: 13,
               letterSpacing: 0.5,
-              background: visible ? '#00B884' : '#e2e8f0',
-              color: visible ? '#fff' : '#4a5568'
+              background: visible ? '#5D1DF2' : '#D4CDE6',
+              color: visible ? '#fff' : '#514A70'
             }}
           >
             {visible ? '● LIVE — VISIBLE TO PUBLIC' : '○ HIDDEN — PRIVATE / OFF'}
@@ -136,20 +136,20 @@ export function VisibilityControl({
           flexWrap: 'wrap',
           margin: '16px 0',
           padding: '12px 16px',
-          background: '#f8fafc',
+          background: '#F7F6FB',
           borderRadius: 8,
           fontSize: 13,
-          color: '#475569',
-          border: '1px solid #e2e8f0'
+          color: '#514A70',
+          border: '1px solid #D4CDE6'
         }}
       >
         <div>
           <span>Contributing Published Events: </span>
-          <strong style={{color: '#0B3B2E'}}>{publishedContributing}</strong>
+          <strong style={{color: '#150B3B'}}>{publishedContributing}</strong>
         </div>
         <div>
           <span>Last Updated: </span>
-          <strong style={{color: '#0B3B2E'}}>{formattedTime}</strong>
+          <strong style={{color: '#150B3B'}}>{formattedTime}</strong>
         </div>
       </div>
 
@@ -179,7 +179,7 @@ export function VisibilityControl({
               cursor: busy ? 'not-allowed' : 'pointer',
               fontWeight: 700,
               fontSize: 14,
-              background: visible ? '#dc2626' : '#00B884',
+              background: visible ? '#E60067' : '#5D1DF2',
               color: '#fff',
               transition: 'all 0.15s ease'
             }}
@@ -194,9 +194,9 @@ export function VisibilityControl({
           style={{
             padding: '10px 18px',
             borderRadius: 6,
-            border: '1px solid #0B3B2E',
-            background: showPreview ? '#0B3B2E' : '#fff',
-            color: showPreview ? '#fff' : '#0B3B2E',
+            border: '1px solid #150B3B',
+            background: showPreview ? '#150B3B' : '#fff',
+            color: showPreview ? '#fff' : '#150B3B',
             cursor: 'pointer',
             fontWeight: 600,
             fontSize: 14
@@ -207,7 +207,7 @@ export function VisibilityControl({
       </div>
 
       {notice && (
-        <p role="status" style={{marginTop: 12, color: '#0B3B2E', fontWeight: 600, fontSize: 13}}>
+        <p role="status" style={{marginTop: 12, color: '#150B3B', fontWeight: 600, fontSize: 13}}>
           {notice}
         </p>
       )}
@@ -218,13 +218,13 @@ export function VisibilityControl({
           style={{
             marginTop: 20,
             padding: 20,
-            background: '#FAF6F0',
-            border: '2px dashed #00B884',
+            background: '#F7F6FB',
+            border: '2px dashed #5D1DF2',
             borderRadius: 12
           }}
         >
           <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14}}>
-            <strong style={{color: '#0B3B2E', fontSize: 16}}>
+            <strong style={{color: '#150B3B', fontSize: 16}}>
               Preview: Public Top Three View ({visible ? 'Currently Visible' : 'Currently Hidden from Public'})
             </strong>
             <small style={{color: '#666'}}>Based exclusively on officially published results</small>
@@ -266,7 +266,7 @@ export function VisibilityControl({
                     >
                       Rank {athlete.rank}
                     </span>
-                    <strong style={{fontSize: 16, color: '#0B3B2E'}}>{athlete.a} A pts</strong>
+                    <strong style={{fontSize: 16, color: '#150B3B'}}>{athlete.a} A pts</strong>
                   </div>
                   <div style={{display: 'flex', gap: 10, alignItems: 'center'}}>
                     <Avatar name={athlete.name} src={athlete.photo} />
@@ -276,7 +276,7 @@ export function VisibilityControl({
                     </div>
                   </div>
                   {athlete.tie_break > 0 && (
-                    <div style={{marginTop: 8, fontSize: 12, color: '#00B884', fontWeight: 600}}>
+                    <div style={{marginTop: 8, fontSize: 12, color: '#5D1DF2', fontWeight: 600}}>
                       Tie-break: {athlete.tie_break} pts (B: {athlete.b}, C: {athlete.c})
                     </div>
                   )}

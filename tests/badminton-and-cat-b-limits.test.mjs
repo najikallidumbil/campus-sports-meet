@@ -42,8 +42,9 @@ test('Badminton Multi-Group (2x2) and Category B Team Participant Limits', async
   }
 
   await file('supabase/seeds/competition.sql')
-  // Re-run latest migration idempotently after seed (just like production)
+  // Re-run latest migrations idempotently after seed (just like production)
   await file('supabase/migrations/2026113002_badminton_and_cat_b_limits.sql')
+  await file('supabase/migrations/2026113004_all_cat_b_limit_2.sql')
 
   await db.exec(`
     insert into public.teams(id, name) values (1, 'Team Alpha'), (2, 'Team Beta'), (3, 'Team Gamma')
@@ -86,15 +87,11 @@ test('Badminton Multi-Group (2x2) and Category B Team Participant Limits', async
   assert.equal(relaySwim.max_groups, 1)
   assert.equal(relaySwim.group_size, 4)
 
-  // 3. Verify Category B limits
+  // 3. Verify Category B limits: all Category B individual events must allow 2 participants per team
   const catBEvents = allEvents.filter(e => e.category === 'B')
   assert.equal(catBEvents.length, 8)
   for (const ev of catBEvents) {
-    if (ev.name === 'Sudoku' || ev.name === 'Swimming Freestyle' || ev.name === 'Swimming Backstroke') {
-      assert.equal(ev.team_limit, 3, `${ev.name} must allow 3 participants per team`)
-    } else {
-      assert.equal(ev.team_limit, 2, `${ev.name} must allow 2 participants per team`)
-    }
+    assert.equal(ev.team_limit, 2, `${ev.name} must allow 2 participants per team`)
   }
 
   // 4. Test Badminton multi-group registration across all 3 teams
@@ -139,24 +136,28 @@ test('Badminton Multi-Group (2x2) and Category B Team Participant Limits', async
   const chess = catBEvents.find(e => e.name === 'Chess')
   const pushUp = catBEvents.find(e => e.name === 'Push Up')
 
-  // Sudoku: 3 allowed, 4 rejected
-  await command('lineup', { event_id: sudoku.id, members: t1Students.slice(0, 3), previous: [] })
+  // Sudoku: incremental saves (1st, then 2nd) must preserve prior participants, 3rd rejected
+  await command('lineup', { event_id: sudoku.id, members: t1Students.slice(0, 1), previous: [] })
+  assert.equal((await rows('select id from entries where event_id=$1 and team_id=1', [sudoku.id])).length, 1)
+  await command('lineup', { event_id: sudoku.id, members: t1Students.slice(0, 2), previous: t1Students.slice(0, 1) })
+  assert.equal((await rows('select id from entries where event_id=$1 and team_id=1', [sudoku.id])).length, 2)
+  assert.equal((await rows('select student_id from entry_members where event_id=$1 and team_id=1', [sudoku.id])).length, 2)
   await assert.rejects(
-    command('lineup', { event_id: sudoku.id, members: t1Students.slice(0, 4), previous: t1Students.slice(0, 3) }),
+    command('lineup', { event_id: sudoku.id, members: t1Students.slice(0, 3), previous: t1Students.slice(0, 2) }),
     /Team participant limit reached/
   )
 
-  // Swimming Freestyle: 3 allowed, 4 rejected
-  await command('lineup', { event_id: swimFree.id, members: t1Students.slice(0, 3), previous: [] })
+  // Swimming Freestyle: 2 allowed, 3 rejected
+  await command('lineup', { event_id: swimFree.id, members: t1Students.slice(0, 2), previous: [] })
   await assert.rejects(
-    command('lineup', { event_id: swimFree.id, members: t1Students.slice(0, 4), previous: t1Students.slice(0, 3) }),
+    command('lineup', { event_id: swimFree.id, members: t1Students.slice(0, 3), previous: t1Students.slice(0, 2) }),
     /Team participant limit reached/
   )
 
-  // Swimming Backstroke: 3 allowed, 4 rejected
-  await command('lineup', { event_id: swimBack.id, members: t1Students.slice(0, 3), previous: [] })
+  // Swimming Backstroke: 2 allowed, 3 rejected
+  await command('lineup', { event_id: swimBack.id, members: t1Students.slice(0, 2), previous: [] })
   await assert.rejects(
-    command('lineup', { event_id: swimBack.id, members: t1Students.slice(0, 4), previous: t1Students.slice(0, 3) }),
+    command('lineup', { event_id: swimBack.id, members: t1Students.slice(0, 3), previous: t1Students.slice(0, 2) }),
     /Team participant limit reached/
   )
 

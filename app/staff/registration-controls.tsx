@@ -1,7 +1,7 @@
 'use client'
 import { useState, useTransition, useMemo, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import type { Dashboard, RegistrationControl, SportEvent } from '@/lib/types'
+import type { Dashboard, RegistrationControl, RegistrationStatus, SportEvent } from '@/lib/types'
 import {
   windowOpen,
   getEffectiveRegistrationStatus,
@@ -60,7 +60,7 @@ export default function RegistrationControls({
     scope: 'global' | 'category' | 'event',
     target: string,
     open: boolean,
-    customDates?: { opens_at?: string; closes_at?: string }
+    customDates?: { opens_at?: string; closes_at?: string; registration_status?: RegistrationStatus }
   ) {
     const key = `${scope}:${target}`
     setActivePendingTarget(key)
@@ -74,6 +74,9 @@ export default function RegistrationControls({
       if (customDates) {
         if (customDates.opens_at !== undefined) payload.opens_at = customDates.opens_at
         if (customDates.closes_at !== undefined) payload.closes_at = customDates.closes_at
+        if (customDates.registration_status !== undefined) {
+          payload.registration_status = customDates.registration_status
+        }
       }
 
       const res = await fetch('/api/manage', {
@@ -87,11 +90,21 @@ export default function RegistrationControls({
         throw new Error(err.error || 'Failed to update registration setting.')
       }
 
+      const statusLabels: Record<RegistrationStatus, string> = {
+        coming_soon: 'Coming Soon',
+        registration_open: 'Registration Open',
+        registration_closed: 'Registration Closed',
+        replacement_open: 'Replacement Open',
+        replacement_closed: 'Replacement Closed'
+      }
+
       flash(
         scope === 'global'
           ? `Global registration ${open ? 'opened' : 'closed'}.`
           : scope === 'category'
           ? `Category ${target} registration ${open ? 'opened' : 'closed'}.`
+          : customDates?.registration_status
+          ? `Event status set to ${statusLabels[customDates.registration_status]}.`
           : `Event registration ${open ? 'opened' : 'closed'}.`
       )
 
@@ -201,6 +214,12 @@ export default function RegistrationControls({
       if (statusFilter === 'open' && !eff.isOpen) return false
       if (statusFilter === 'closed' && control.registration_open) return false
       if (statusFilter === 'blocked' && (eff.isOpen || eff.statusText !== 'Blocked')) return false
+      if (
+        ['coming_soon', 'registration_open', 'registration_closed', 'replacement_open', 'replacement_closed'].includes(statusFilter) &&
+        eff.lifecycleStatus !== statusFilter
+      ) {
+        return false
+      }
 
       return true
     })
@@ -479,8 +498,13 @@ export default function RegistrationControls({
               aria-label="Filter events by status"
             >
               <option value="all">All Statuses ({data.events.length})</option>
-              <option value="open">Open / Accepting Entries ({totalOpenEvents})</option>
-              <option value="closed">Closed / Switched OFF ({totalClosedStored})</option>
+              <option value="coming_soon">Coming Soon</option>
+              <option value="registration_open">Registration Open</option>
+              <option value="registration_closed">Registration Closed</option>
+              <option value="replacement_open">Replacement Open</option>
+              <option value="replacement_closed">Replacement Closed</option>
+              <option value="open">All Open ({totalOpenEvents})</option>
+              <option value="closed">All Closed ({totalClosedStored})</option>
               {totalBlocked > 0 && <option value="blocked">Blocked by Master/Category ({totalBlocked})</option>}
             </select>
           </div>
@@ -673,49 +697,82 @@ export default function RegistrationControls({
                         </div>
                       </td>
                       <td>
-                        {/* Stored switch indicator button */}
-                        <button
-                          type="button"
-                          disabled={isEventPending}
-                          className={`switch-toggle-pill ${c.registration_open ? 'on' : 'off'}`}
-                          title={`Click to switch ${c.registration_open ? 'OFF' : 'ON'}`}
-                          onClick={() => updateSingleControl('event', event.id, !c.registration_open)}
-                        >
+                        {/* Stored lifecycle status badge */}
+                        <span className={`switch-toggle-pill ${c.registration_open ? 'on' : 'off'}`}>
                           <span className="switch-dot" />
-                          <span>{c.registration_open ? 'Switch ON' : 'Switch OFF'}</span>
-                        </button>
+                          <span>{eff.lifecycleLabel}</span>
+                        </span>
                       </td>
                       <td>
                         {/* Effective Status Badge */}
                         {eff.isOpen ? (
-                          <span className="badge-eff-open">✓ Accepting Entries</span>
+                          <span className={`badge-eff-open ${eff.isReplacementOnly ? 'is-replacement' : ''}`}>
+                            {eff.isReplacementOnly ? '🔄 Replacement Open' : '✓ Registration Open'}
+                          </span>
                         ) : eff.statusText === 'Blocked' ? (
                           <span className="badge-eff-blocked" title={eff.reasonMessage}>
                             ⚠ {eff.reasonMessage.replace('Blocked by ', '')}
                           </span>
                         ) : (
-                          <span className="badge-eff-closed">✗ Registration Closed</span>
+                          <span className="badge-eff-closed">
+                            {eff.lifecycleStatus === 'coming_soon'
+                              ? '◷ Coming Soon'
+                              : eff.lifecycleStatus === 'replacement_closed'
+                              ? '🔒 Replacement Closed'
+                              : '✗ Registration Closed'}
+                          </span>
                         )}
                       </td>
                       <td style={{ textAlign: 'right' }}>
                         <div className="table-action-cell">
-                          {c.registration_open ? (
-                            <button
-                              type="button"
-                              disabled={isEventPending}
-                              className="btn-table-close"
-                              onClick={() => updateSingleControl('event', event.id, false)}
-                            >
-                              {isEventPending ? '...' : 'Close'}
-                            </button>
-                          ) : (
+                          {eff.lifecycleStatus === 'coming_soon' && (
                             <button
                               type="button"
                               disabled={isEventPending}
                               className="btn-table-open"
-                              onClick={() => updateSingleControl('event', event.id, true)}
+                              onClick={() => updateSingleControl('event', event.id, true, { registration_status: 'registration_open' })}
                             >
-                              {isEventPending ? '...' : 'Open'}
+                              {isEventPending ? '...' : 'Open Registration'}
+                            </button>
+                          )}
+                          {eff.lifecycleStatus === 'registration_open' && (
+                            <button
+                              type="button"
+                              disabled={isEventPending}
+                              className="btn-table-close"
+                              onClick={() => updateSingleControl('event', event.id, false, { registration_status: 'registration_closed' })}
+                            >
+                              {isEventPending ? '...' : 'Close Registration'}
+                            </button>
+                          )}
+                          {(eff.lifecycleStatus === 'registration_closed' || eff.lifecycleStatus === 'replacement_closed') && (
+                            <>
+                              <button
+                                type="button"
+                                disabled={isEventPending}
+                                className="btn-table-open"
+                                onClick={() => updateSingleControl('event', event.id, true, { registration_status: 'replacement_open' })}
+                              >
+                                {isEventPending ? '...' : eff.lifecycleStatus === 'replacement_closed' ? 'Reopen Replacement' : 'Open Replacement'}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isEventPending}
+                                className="btn-outline-sm"
+                                onClick={() => updateSingleControl('event', event.id, true, { registration_status: 'registration_open' })}
+                              >
+                                Reopen Reg
+                              </button>
+                            </>
+                          )}
+                          {eff.lifecycleStatus === 'replacement_open' && (
+                            <button
+                              type="button"
+                              disabled={isEventPending}
+                              className="btn-table-close"
+                              onClick={() => updateSingleControl('event', event.id, false, { registration_status: 'replacement_closed' })}
+                            >
+                              {isEventPending ? '...' : 'Close Replacement'}
                             </button>
                           )}
 
@@ -789,15 +846,23 @@ export default function RegistrationControls({
                   {/* Badges Row */}
                   <div className="card-badges-row">
                     <span className={`badge-stored ${c.registration_open ? 'on' : 'off'}`}>
-                      Stored: {c.registration_open ? 'ON' : 'OFF'}
+                      {eff.lifecycleLabel}
                     </span>
 
                     {eff.isOpen ? (
-                      <span className="badge-eff-open">✓ Accepting Entries</span>
+                      <span className="badge-eff-open">
+                        {eff.isReplacementOnly ? '🔄 Replacement Open' : '✓ Registration Open'}
+                      </span>
                     ) : eff.statusText === 'Blocked' ? (
                       <span className="badge-eff-blocked">⚠ {eff.reasonMessage.replace('Blocked by ', '')}</span>
                     ) : (
-                      <span className="badge-eff-closed">✗ Registration Closed</span>
+                      <span className="badge-eff-closed">
+                        {eff.lifecycleStatus === 'coming_soon'
+                          ? '◷ Coming Soon'
+                          : eff.lifecycleStatus === 'replacement_closed'
+                          ? '🔒 Replacement Closed'
+                          : '✗ Registration Closed'}
+                      </span>
                     )}
                   </div>
 
@@ -833,34 +898,55 @@ export default function RegistrationControls({
                   {/* Bottom Action Strip */}
                   <div className="card-bottom-actions">
                     <div className="card-buttons-group">
-                      {c.registration_open ? (
+                      {eff.lifecycleStatus === 'coming_soon' && (
+                        <button
+                          type="button"
+                          disabled={isEventPending}
+                          className="btn-card-open"
+                          onClick={() => updateSingleControl('event', event.id, true, { registration_status: 'registration_open' })}
+                        >
+                          {isEventPending ? 'Opening...' : 'Open Registration'}
+                        </button>
+                      )}
+                      {eff.lifecycleStatus === 'registration_open' && (
                         <button
                           type="button"
                           disabled={isEventPending}
                           className="btn-card-close"
-                          onClick={() => updateSingleControl('event', event.id, false)}
+                          onClick={() => updateSingleControl('event', event.id, false, { registration_status: 'registration_closed' })}
                         >
                           {isEventPending ? 'Closing...' : 'Close Registration'}
                         </button>
-                      ) : (
+                      )}
+                      {(eff.lifecycleStatus === 'registration_closed' || eff.lifecycleStatus === 'replacement_closed') && (
                         <div className="button-pair">
                           <button
                             type="button"
                             disabled={isEventPending}
                             className="btn-card-open"
-                            onClick={() => updateSingleControl('event', event.id, true)}
+                            onClick={() => updateSingleControl('event', event.id, true, { registration_status: 'replacement_open' })}
                           >
-                            {isEventPending ? 'Opening...' : 'Open Registration'}
+                            {isEventPending ? 'Opening...' : eff.lifecycleStatus === 'replacement_closed' ? 'Reopen Replacement' : 'Open Replacement'}
                           </button>
                           <button
                             type="button"
                             disabled={isEventPending}
                             className="btn-card-reopen"
-                            onClick={() => updateSingleControl('event', event.id, true)}
+                            onClick={() => updateSingleControl('event', event.id, true, { registration_status: 'registration_open' })}
                           >
-                            Reopen
+                            Reopen Reg
                           </button>
                         </div>
+                      )}
+                      {eff.lifecycleStatus === 'replacement_open' && (
+                        <button
+                          type="button"
+                          disabled={isEventPending}
+                          className="btn-card-close"
+                          onClick={() => updateSingleControl('event', event.id, false, { registration_status: 'replacement_closed' })}
+                        >
+                          {isEventPending ? 'Closing...' : 'Close Replacement'}
+                        </button>
                       )}
                     </div>
 

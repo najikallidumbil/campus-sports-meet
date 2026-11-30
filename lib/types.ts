@@ -39,7 +39,8 @@ export interface IndividualAwardsData {
   published_contributing?: number;
   sources?: Record<string, { id:string; catalog_name:string; name:string; status:string|null; pending_edit:boolean; winner:IndividualAthlete|null }>;
 }
-export interface SportEvent { status?:ResultStatus; pending_edit?:boolean; published_at?:string|null; updated_at?:string|null; id: string; name: string; kind: 'individual' | 'team'; category:Category; registration_open:boolean; team_limit:number|null; group_size:number|null; max_groups?:number|null; result_version:number }
+export type RegistrationStatus = 'coming_soon' | 'registration_open' | 'registration_closed' | 'replacement_open' | 'replacement_closed'
+export interface SportEvent { status?:ResultStatus; pending_edit?:boolean; published_at?:string|null; updated_at?:string|null; id: string; name: string; kind: 'individual' | 'team'; category:Category; registration_open:boolean; registration_status?:RegistrationStatus; team_limit:number|null; group_size:number|null; max_groups?:number|null; result_version:number }
 export interface Entry { is_draft:boolean; id: string; event_id: string; student_id: string | null; team_id: number; group_label?: 'A' | 'B' | null }
 export type Staff = { role: 'admin'; team_id: null } | { role: 'leader'; team_id: number }
 export interface Dashboard {participation?:import("./participation").Participation;schemaPending?:boolean; fixtures?:import('./fixtures').PublishedFixture[]; controls:RegistrationControl[]; registrationHistory?:RegistrationActivity[]; official?:OfficialBoard; history?:ResultAction[]; permissions?:string[]; registrationOpen:boolean; staff: Staff; teams: Team[]; students: Student[]; events: SportEvent[]; entries: Entry[]; members:Member[]; rules:Rule[]; drafts:Place[]; awards:Award[]; studentLimit:number|null }
@@ -58,6 +59,6 @@ export type ResultStatus='NOT_ENTERED'|'DRAFT'|'PUBLISHED'
 export interface ResultAction {event_id:string; action:string; recorded_at:string}
 export interface OfficialBoard {legacy?:boolean;teams:Standing[];students:Rating[];events:PublicEvent[];results:PublicResult[];totalEvents:number}
 
-export interface RegistrationControl {scope:'global'|'category'|'event';target:string;registration_open:boolean;opens_at:string|null;closes_at:string|null}
+export interface RegistrationControl {scope:'global'|'category'|'event';target:string;registration_open:boolean;opens_at:string|null;closes_at:string|null;registration_status?:RegistrationStatus|null}
 export interface RegistrationActivity {id:number;actor:string;scope:string;target:string;action:string;recorded_at:string;
  details:{old_start?:string|null;new_start?:string|null;old_end?:string|null;new_end?:string|null;operation?:string;team_id?:number}}

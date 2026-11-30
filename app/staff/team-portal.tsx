@@ -68,10 +68,10 @@ export default async function TeamPortal({section='',q={}}:{section?:string;q?:P
  }
  const selected=uuid(q.event)?q.event:undefined
  const [events,entries,members,controls]=await Promise.all([
- db<SportEvent[]>('events?select=id,name,kind,category,registration_open,team_limit,group_size,max_groups&order=name'+(selected?'&id=eq.'+selected:'')),
+ db<SportEvent[]>('events?select=id,name,kind,category,registration_open,registration_status,team_limit,group_size,max_groups&order=name'+(selected?'&id=eq.'+selected:'')),
  paged<Entry>('entries?select=id,student_id,event_id,team_id,is_draft,group_label&'+scope+'&order=id'+(selected?'&event_id=eq.'+selected:'')),
  paged<Member>('entry_members?select=entry_id,student_id,event_id,team_id&'+scope+'&order=event_id,student_id'),
- db<RegistrationControl[]>('registration_controls?select=scope,target,registration_open,opens_at,closes_at')
+ db<RegistrationControl[]>('registration_controls?select=scope,target,registration_open,opens_at,closes_at,registration_status')
  ])
  const d:Dashboard={staff,students:[],teams:[],events,entries,members,controls,rules:[],awards:[],drafts:[],studentLimit:null,registrationOpen:false}
  if(selected){

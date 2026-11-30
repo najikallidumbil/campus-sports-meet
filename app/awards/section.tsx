@@ -115,7 +115,7 @@ export default async function AwardSection({
             <Link
               href="/admin/individual-awards/leaderboard"
               style={{
-                background: '#0B3B2E',
+                background: '#150B3B',
                 color: '#fff',
                 padding: '8px 14px',
                 borderRadius: 6,

@@ -5,6 +5,7 @@ import { getEffectiveRegistrationStatus } from '@/lib/registration-policy'
 import { participation } from '@/lib/participation'
 import { ParticipationSummary } from './participation-summary'
 import Photo from '../photo'
+import { useRefresh } from '../auto-refresh'
 
 export function StudentPhoto({ student }: { student: Student }) {
   return <Photo name="" src={student.photo_url || student.profile_photo_url || student.image_link} />
@@ -78,9 +79,11 @@ export function Registration({ data, event, team, submit }: Props) {
     return counts
   }, [event.id, data.members])
 
+  useRefresh(5000)
   const eff = getEffectiveRegistrationStatus(data, event)
   const closed = !eff.isOpen
-  const locked = closed && data.staff.role !== 'admin'
+  const replacementBlocked = eff.isReplacementOnly && currentPrevious.length === 0 && data.staff.role !== 'admin'
+  const locked = (closed && data.staff.role !== 'admin') || replacementBlocked
 
   function toggle(id: string) {
     if (isMultiGroup && otherIds.includes(id)) {
@@ -120,7 +123,7 @@ export function Registration({ data, event, team, submit }: Props) {
             margin: '8px 0 16px'
           }}
         >
-          <strong style={{ display: 'block', marginBottom: 2 }}>Registration unavailable</strong>
+          <strong style={{ display: 'block', marginBottom: 2 }}>{eff.lifecycleLabel}</strong>
           <p style={{ margin: 0, fontSize: '0.9rem' }}>
             {eff.teamNotice ||
               (eff.blockingReason === 'individual'
@@ -131,11 +134,33 @@ export function Registration({ data, event, team, submit }: Props) {
         </div>
       )}
 
+      {!closed && eff.isReplacementOnly && (
+        <div
+          role="status"
+          className="registration-alert-box"
+          style={{
+            background: '#fffbeb',
+            border: '1px solid #fde68a',
+            color: '#92400e',
+            padding: '12px 16px',
+            borderRadius: 8,
+            margin: '8px 0 16px'
+          }}
+        >
+          <strong style={{ display: 'block', marginBottom: 2 }}>Replacement Open</strong>
+          <p style={{ margin: 0, fontSize: '0.9rem' }}>
+            {replacementBlocked
+              ? 'Only teams with existing registered participants can make replacements during this window.'
+              : 'You may replace existing registered participants without exceeding the permitted participant limit.'}
+          </p>
+        </div>
+      )}
+
       {/* Hidden Fields for Backend */}
       <input type="hidden" name="team_id" value={team} />
       <input type="hidden" name="event_id" value={event.id} />
       {isMultiGroup && <input type="hidden" name="group_label" value={activeGroup} />}
-      {currentEntry && <input type="hidden" name="id" value={currentEntry.id} />}
+      {group && currentEntry && <input type="hidden" name="id" value={currentEntry.id} />}
       <input type="hidden" name="previous" value={currentPrevious.join(',')} />
       {currentIds.map(id => (
         <input key={id} type="hidden" name="member" value={id} />

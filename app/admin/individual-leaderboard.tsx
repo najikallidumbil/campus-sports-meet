@@ -83,7 +83,7 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
             className="export-btn"
             style={{
               padding: '8px 14px',
-              background: '#164434',
+              background: '#150B3B',
               color: '#fff',
               borderRadius: 6,
               textDecoration: 'none',
@@ -101,14 +101,14 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
         <Link
           href="?mode=internal"
           aria-current={isInternal ? 'page' : undefined}
-          style={isInternal ? {background: '#0B3B2E', color: '#fff', fontWeight: 700} : {}}
+          style={isInternal ? {background: '#150B3B', color: '#fff', fontWeight: 700} : {}}
         >
           All Results — Internal Mode (Includes Drafts)
         </Link>
         <Link
           href="?mode=official"
           aria-current={!isInternal ? 'page' : undefined}
-          style={!isInternal ? {background: '#0B3B2E', color: '#fff', fontWeight: 700} : {}}
+          style={!isInternal ? {background: '#150B3B', color: '#fff', fontWeight: 700} : {}}
         >
           Published Results Only — Official Mode
         </Link>
@@ -121,8 +121,8 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
           padding: '12px 18px',
           borderRadius: 8,
           marginBottom: 20,
-          background: isInternal ? '#fef7e6' : '#e6f4ea',
-          borderLeft: `5px solid ${isInternal ? '#f2994a' : '#00B884'}`,
+          background: isInternal ? '#FFF6E8' : '#EFE9FA',
+          borderLeft: `5px solid ${isInternal ? '#FF7A00' : '#5D1DF2'}`,
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
@@ -131,7 +131,7 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
         }}
       >
         <div>
-          <strong style={{color: isInternal ? '#975a16' : '#0d652d', fontSize: 15, display: 'block'}}>
+          <strong style={{color: isInternal ? '#975a16' : '#5D1DF2', fontSize: 15, display: 'block'}}>
             {isInternal
               ? '⚡ Internal Leaderboard Mode — Projected Standings'
               : '✓ Official Leaderboard Mode — Published Results Only'}
@@ -159,7 +159,7 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
           </span>
           <Link
             href="/admin/individual-awards#visibility"
-            style={{color: '#0B3B2E', textDecoration: 'underline', fontWeight: 600}}
+            style={{color: '#150B3B', textDecoration: 'underline', fontWeight: 600}}
           >
             Manage Visibility
           </Link>
@@ -200,9 +200,9 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
             padding: '12px 18px',
             borderRadius: 8,
             marginBottom: 20,
-            background: '#e8f4fd',
-            border: '1px solid #b8daff',
-            color: '#004085',
+            background: '#EEF8FF',
+            border: '1px solid #99DCFF',
+            color: '#005A8D',
             display: 'flex',
             alignItems: 'center',
             gap: 10
@@ -222,7 +222,7 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
       {/* Top 3 Podium Highlights */}
       {topThree.length > 0 && (
         <section style={{marginBottom: 28}}>
-          <h3 style={{fontSize: 18, marginBottom: 14, color: '#0B3B2E'}}>Current Podium Leaders</h3>
+          <h3 style={{fontSize: 18, marginBottom: 14, color: '#150B3B'}}>Current Podium Leaders</h3>
           <div
             className="podium-highlight-grid"
             style={{
@@ -233,7 +233,7 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
           >
             {topThree.map(athlete => {
               const medalColor = athlete.rank === 1 ? '#D4AF37' : athlete.rank === 2 ? '#C0C0C0' : '#CD7F32'
-              const medalBg = athlete.rank === 1 ? '#FFFDF0' : athlete.rank === 2 ? '#F8F9FA' : '#FAF6F0'
+              const medalBg = athlete.rank === 1 ? '#FFFDF0' : athlete.rank === 2 ? '#F8F9FA' : '#F7F6FB'
               const medalLabel = athlete.rank === 1 ? 'Gold · 1st' : athlete.rank === 2 ? 'Silver · 2nd' : 'Bronze · 3rd'
 
               return (
@@ -262,7 +262,7 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
                     >
                       {medalLabel}
                     </span>
-                    <span style={{fontWeight: 800, fontSize: 18, color: '#0B3B2E'}}>
+                    <span style={{fontWeight: 800, fontSize: 18, color: '#150B3B'}}>
                       #{athlete.rank}
                     </span>
                   </div>
@@ -291,14 +291,14 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
                       <small style={{fontSize: 11, textTransform: 'uppercase', color: '#666', display: 'block'}}>
                         Category A Points
                       </small>
-                      <strong style={{fontSize: 20, color: '#0B3B2E'}}>{athlete.a}</strong>
+                      <strong style={{fontSize: 20, color: '#150B3B'}}>{athlete.a}</strong>
                       <span style={{fontSize: 12, color: '#666', marginLeft: 4}}>pts</span>
                     </div>
                     <div style={{textAlign: 'right'}}>
                       <small style={{fontSize: 11, textTransform: 'uppercase', color: '#666', display: 'block'}}>
                         Tie-Break (B+C)
                       </small>
-                      <strong style={{fontSize: 20, color: '#00B884'}}>{athlete.tie_break}</strong>
+                      <strong style={{fontSize: 20, color: '#5D1DF2'}}>{athlete.tie_break}</strong>
                       <span style={{fontSize: 12, color: '#666', marginLeft: 4}}>pts</span>
                     </div>
                   </div>
@@ -343,7 +343,7 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
             type="submit"
             style={{
               padding: '9px 18px',
-              background: '#0B3B2E',
+              background: '#150B3B',
               color: '#fff',
               border: 'none',
               borderRadius: 6,
@@ -382,7 +382,7 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
       <div className="scroll-table" style={{borderRadius: 8, border: '1px solid #d5dfcf', background: '#fff', overflow: 'hidden'}}>
         <table style={{width: '100%', borderCollapse: 'collapse', textAlign: 'left'}}>
           <thead>
-            <tr style={{background: '#0B3B2E', color: '#fff', fontSize: 13}}>
+            <tr style={{background: '#150B3B', color: '#fff', fontSize: 13}}>
               <th style={{padding: '12px 14px', width: 65}}>Rank</th>
               <th style={{padding: '12px 10px', width: 48}}>Photo</th>
               <th style={{padding: '12px 14px'}}>Student Name</th>
@@ -408,7 +408,7 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
                 ? {background: '#C0C0C0', color: '#000', fontWeight: 800}
                 : isBronze
                 ? {background: '#CD7F32', color: '#fff', fontWeight: 800}
-                : {background: '#edf2f7', color: '#4a5568', fontWeight: 600}
+                : {background: '#edf2f7', color: '#514A70', fontWeight: 600}
 
               return (
                 <tr
@@ -445,7 +445,7 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
                   <td style={{padding: '12px 14px', verticalAlign: 'middle'}}>
                     <Link
                       href={`/admin/students/${athlete.student_id}`}
-                      style={{fontWeight: 700, color: '#0B3B2E', textDecoration: 'none'}}
+                      style={{fontWeight: 700, color: '#150B3B', textDecoration: 'none'}}
                     >
                       {athlete.name}
                     </Link>
@@ -472,7 +472,7 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
 
                   {/* Category A Championship Points */}
                   <td style={{padding: '12px 14px', textAlign: 'right', verticalAlign: 'middle', background: 'rgba(0,184,132,0.06)'}}>
-                    <strong style={{fontSize: 16, color: '#0B3B2E'}}>{athlete.a}</strong>
+                    <strong style={{fontSize: 16, color: '#150B3B'}}>{athlete.a}</strong>
                   </td>
 
                   {/* Category B Tie-break */}
@@ -487,7 +487,7 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
 
                   {/* Combined Tie-Break Points */}
                   <td style={{padding: '12px 14px', textAlign: 'right', verticalAlign: 'middle'}}>
-                    <strong style={{color: '#00B884', fontSize: 15}}>{athlete.tie_break}</strong>
+                    <strong style={{color: '#5D1DF2', fontSize: 15}}>{athlete.tie_break}</strong>
                   </td>
 
                   {/* Medal Counts */}
@@ -543,7 +543,7 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
               style={{
                 padding: '6px 14px',
                 borderRadius: 6,
-                background: '#0B3B2E',
+                background: '#150B3B',
                 color: '#fff',
                 textDecoration: 'none',
                 fontSize: 13,
@@ -572,7 +572,7 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
               style={{
                 padding: '6px 14px',
                 borderRadius: 6,
-                background: '#0B3B2E',
+                background: '#150B3B',
                 color: '#fff',
                 textDecoration: 'none',
                 fontSize: 13,
@@ -608,8 +608,8 @@ function StudentDetailsDrawer({athlete}: {athlete: IndividualAthlete}) {
         style={{
           cursor: 'pointer',
           padding: '5px 10px',
-          background: '#e6f4ea',
-          color: '#0B3B2E',
+          background: '#EFE9FA',
+          color: '#150B3B',
           borderRadius: 4,
           fontWeight: 600,
           fontSize: 12,
@@ -624,14 +624,14 @@ function StudentDetailsDrawer({athlete}: {athlete: IndividualAthlete}) {
         style={{
           marginTop: 10,
           textAlign: 'left',
-          background: '#f8fafc',
+          background: '#F7F6FB',
           padding: 14,
           borderRadius: 8,
           border: '1px solid #cbd5e1',
           fontSize: 13
         }}
       >
-        <div style={{fontWeight: 700, marginBottom: 8, color: '#0B3B2E', borderBottom: '1px solid #e2e8f0', paddingBottom: 4}}>
+        <div style={{fontWeight: 700, marginBottom: 8, color: '#150B3B', borderBottom: '1px solid #D4CDE6', paddingBottom: 4}}>
           {athlete.name} — Scoring Breakdown
         </div>
         <div style={{marginBottom: 8, display: 'flex', gap: 12, fontSize: 12}}>
@@ -645,7 +645,7 @@ function StudentDetailsDrawer({athlete}: {athlete: IndividualAthlete}) {
             {details.map((d, i) => (
               <li key={i}>
                 <b>{d.event}</b> (Category {d.category}) ·{' '}
-                <span style={{color: d.place === 1 ? '#b7791f' : d.place === 2 ? '#4a5568' : '#744210'}}>
+                <span style={{color: d.place === 1 ? '#b7791f' : d.place === 2 ? '#514A70' : '#744210'}}>
                   {d.place === 1 ? '1st Place' : d.place === 2 ? '2nd Place' : '3rd Place'}
                 </span>{' '}
                 · <strong>{d.points}</strong> {d.kind === 'championship' ? 'championship pts (Cat A)' : 'tie-break pts'}
