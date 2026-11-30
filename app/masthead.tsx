@@ -4,15 +4,14 @@ import { BrandMark } from './wafy-brand'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
-const links = [
-  { href: '/', title: 'Home' },
-  { href: '/schedule', title: 'Schedule' },
-  { href: '/leaderboard', title: 'Overall' },
-  { href: '/results', title: 'Results' },
-  { href: '/awards', title: 'Awards' },
-  { href: '/fixtures', title: 'Fixtures' },
-  { href: '/teams', title: 'Teams' },
-  { href: '/staff', title: 'Staff Login', isAction: true }
+const competitionLinks = [
+  { href: '/', title: 'Home', desktopTitle: 'Home', icon: '🏠', hint: 'Live programmes & overview' },
+  { href: '/schedule', title: 'Official Schedule', desktopTitle: 'Schedule', icon: '📅', hint: 'Timetable & event timings' },
+  { href: '/leaderboard', title: 'Overall Standings', desktopTitle: 'Overall', icon: '🏆', hint: 'Team championship points' },
+  { href: '/results', title: 'Official Results', desktopTitle: 'Results', icon: '🏅', hint: 'Medalists & event podiums' },
+  { href: '/awards', title: 'Individual Awards', desktopTitle: 'Awards', icon: '⭐', hint: 'Top individual athlete scores' },
+  { href: '/fixtures', title: 'Draws & Fixtures', desktopTitle: 'Fixtures', icon: '🎯', hint: 'Brackets & match pairings' },
+  { href: '/teams', title: 'Teams', desktopTitle: 'Teams', icon: '🛡️', hint: 'Participating houses & rosters' }
 ]
 
 export default function Masthead() {
@@ -57,7 +56,7 @@ export default function Masthead() {
 
         {/* Desktop inline nav */}
         <nav className="desktop-nav" aria-label="Main desktop navigation">
-          {links.map(({ href, title, isAction }) => {
+          {competitionLinks.map(({ href, desktopTitle }) => {
             const isActive = pathname === href || (href !== '/' && pathname.startsWith(href + '/'))
             return (
               <Link
@@ -65,20 +64,27 @@ export default function Masthead() {
                 prefetch={false}
                 href={href}
                 aria-current={isActive ? 'page' : undefined}
-                className={isAction ? 'nav-action-btn' : undefined}
+                className={`desktop-nav-link ${isActive ? 'active' : ''}`}
               >
-                {title}
+                {desktopTitle}
               </Link>
             )
           })}
+          <Link
+            prefetch={false}
+            href="/staff"
+            className="nav-action-btn"
+          >
+            Staff Portal ↗
+          </Link>
         </nav>
 
         {/* Mobile Hamburger Button */}
         <button
           ref={menuButtonRef}
           type="button"
-          className="mobile-menu-btn"
-          aria-label={drawerOpen ? 'Close menu' : 'Open navigation menu'}
+          className={`mobile-menu-btn ${drawerOpen ? 'open' : ''}`}
+          aria-label={drawerOpen ? 'Close navigation menu' : 'Open navigation menu'}
           aria-expanded={drawerOpen}
           aria-controls="mobile-navigation-drawer"
           onClick={() => setDrawerOpen(!drawerOpen)}
@@ -106,12 +112,15 @@ export default function Masthead() {
             className="mobile-drawer open"
             role="dialog"
             aria-modal="true"
-            aria-label="Mobile Navigation"
+            aria-label="Main navigation menu"
           >
             <div className="drawer-header">
               <Link className="drawer-brand" href="/" onClick={() => setDrawerOpen(false)}>
                 <BrandMark />
-                <span>Wafy Sports</span>
+                <div className="drawer-brand-text">
+                  <span>Wafy Sports</span>
+                  <small className="meet-year-tag">Campus Meet 2026</small>
+                </div>
               </Link>
               <button
                 type="button"
@@ -127,10 +136,13 @@ export default function Masthead() {
             </div>
 
             <nav className="drawer-nav" aria-label="Mobile main menu">
-              <small className="nav-group-title">Competition</small>
-              {links
-                .filter(l => !l.isAction)
-                .map(({ href, title }) => {
+              <div className="nav-group-header">
+                <span className="nav-group-pill">Competition</span>
+                <span className="nav-group-line" aria-hidden="true" />
+              </div>
+
+              <div className="drawer-links-group">
+                {competitionLinks.map(({ href, title, icon, hint }) => {
                   const isActive = pathname === href || (href !== '/' && pathname.startsWith(href + '/'))
                   return (
                     <Link
@@ -139,23 +151,38 @@ export default function Masthead() {
                       href={href}
                       aria-current={isActive ? 'page' : undefined}
                       onClick={() => setDrawerOpen(false)}
-                      className="drawer-nav-item"
+                      className={`drawer-nav-item ${isActive ? 'active' : ''}`}
                     >
-                      <span>{title}</span>
+                      <span className="drawer-item-icon-box" aria-hidden="true">
+                        {icon}
+                      </span>
+                      <div className="drawer-item-meta">
+                        <span className="drawer-item-title">{title}</span>
+                        <span className="drawer-item-hint">{hint}</span>
+                      </div>
                       <span className="nav-arrow" aria-hidden="true">→</span>
                     </Link>
                   )
                 })}
+              </div>
 
-              <small className="nav-group-title" style={{ marginTop: 16 }}>Portals</small>
+              <div className="nav-group-header" style={{ marginTop: 20 }}>
+                <span className="nav-group-pill">Portals</span>
+                <span className="nav-group-line" aria-hidden="true" />
+              </div>
+
               <Link
                 prefetch={false}
                 href="/staff"
                 onClick={() => setDrawerOpen(false)}
-                className="drawer-nav-item staff-link"
+                className="drawer-portal-card"
               >
-                <span>Staff &amp; Manager Portal</span>
-                <span className="nav-arrow" aria-hidden="true">↗</span>
+                <div className="portal-card-icon">⚡</div>
+                <div className="portal-card-info">
+                  <strong className="portal-card-title">Staff &amp; Manager Portal</strong>
+                  <span className="portal-card-desc">Team rosters, participant registration &amp; official desk</span>
+                </div>
+                <span className="portal-card-arrow">↗</span>
               </Link>
             </nav>
           </div>

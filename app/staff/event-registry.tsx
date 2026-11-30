@@ -194,41 +194,57 @@ export default function EventRegistry({
             >
               <div className="event-info-col">
                 <div className="event-title-row">
-                  <h4 className="event-name">{event.name}</h4>
-                  <span className="event-cat-tag">
-                    Cat {event.category} · {isGroup ? ((event.max_groups ?? 1) > 1 ? `Group (2×${event.group_size})` : `Group (${event.group_size})`) : 'Individual'}
+                  <div className="event-name-wrap">
+                    <span className={`cat-pill-badge cat-${event.category.toLowerCase()}`}>
+                      Cat {event.category}
+                    </span>
+                    <h4 className="event-name">{event.name}</h4>
+                  </div>
+                  <span className="event-format-badge">
+                    {isGroup
+                      ? (event.max_groups ?? 1) > 1
+                        ? `Multi-Group (2×${event.group_size} players)`
+                        : `Group (${event.group_size} players)`
+                      : `Individual (up to ${event.team_limit ?? 2})`}
                   </span>
                 </div>
 
                 <div className="event-meta-row">
-                  {/* Separate Availability from Completion */}
                   <div className="badges-group">
                     {/* Availability */}
                     {eff.isOpen ? (
-                      <span className="badge-avail-open">✓ Open</span>
+                      <span className="badge-avail-open">
+                        <span className="pulse-dot" aria-hidden="true" />
+                        Open
+                      </span>
                     ) : eff.statusText === 'Blocked' ? (
-                      <span className="badge-avail-blocked">⚠ {eff.reasonMessage.replace('Blocked by ', '')}</span>
+                      <span className="badge-avail-blocked">
+                        ⚠ {eff.reasonMessage.replace('Blocked by ', '')}
+                      </span>
                     ) : (
-                      <span className="badge-avail-closed">✗ Closed</span>
+                      <span className="badge-avail-closed">🔒 Closed</span>
                     )}
 
                     {/* Completion State */}
                     {isCompleted ? (
-                      <span className="badge-comp-full">● Fully Registered ({registeredCount}/{capacity})</span>
+                      <span className="badge-comp-full">✓ Fully Entered ({registeredCount}/{capacity})</span>
                     ) : isPartial ? (
-                      <span className="badge-comp-partial">◐ {registeredCount}/{capacity} slots</span>
+                      <span className="badge-comp-partial">⏳ In Progress ({registeredCount}/{capacity})</span>
                     ) : (
-                      <span className="badge-comp-empty">○ 0/{capacity} slots</span>
+                      <span className="badge-comp-empty">○ Not Entered (0/{capacity})</span>
                     )}
                   </div>
-                </div>
 
-                {/* Compact Progress Bar */}
-                <div className="event-mini-progress-track" aria-hidden="true">
-                  <div
-                    className={`event-mini-progress-fill ${isCompleted ? 'fill-full' : isPartial ? 'fill-partial' : ''}`}
-                    style={{ width: `${ratioPercent}%` }}
-                  />
+                  {/* Compact Progress Bar */}
+                  <div className="event-mini-progress-wrap" aria-hidden="true">
+                    <div className="event-mini-progress-track">
+                      <div
+                        className={`event-mini-progress-fill ${isCompleted ? 'fill-full' : isPartial ? 'fill-partial' : ''}`}
+                        style={{ width: `${ratioPercent}%` }}
+                      />
+                    </div>
+                    <span className="progress-percent-text">{ratioPercent}%</span>
+                  </div>
                 </div>
               </div>
 
@@ -238,11 +254,19 @@ export default function EventRegistry({
                   prefetch={false}
                   href={`/staff/${section}?event=${event.id}`}
                   className={`event-action-btn ${
-                    !eff.isOpen ? 'btn-view' : registeredCount > 0 ? 'btn-manage' : 'btn-register'
+                    !eff.isOpen ? 'btn-view' : isCompleted ? 'btn-manage-full' : registeredCount > 0 ? 'btn-manage' : 'btn-register'
                   }`}
-                  aria-label={`${!eff.isOpen ? 'View participants for' : registeredCount > 0 ? 'Manage participants for' : 'Register for'} ${event.name}`}
+                  aria-label={`${!eff.isOpen ? 'View entries for' : registeredCount > 0 ? 'Manage entries for' : 'Register entries for'} ${event.name}`}
                 >
-                  {!eff.isOpen ? 'View' : registeredCount > 0 ? 'Manage' : 'Register'}
+                  {!eff.isOpen ? (
+                    <>View Lineup <span className="btn-arrow" aria-hidden="true">↗</span></>
+                  ) : isCompleted ? (
+                    <>Manage <span className="btn-arrow" aria-hidden="true">✎</span></>
+                  ) : registeredCount > 0 ? (
+                    <>Continue <span className="btn-arrow" aria-hidden="true">→</span></>
+                  ) : (
+                    <>Register <span className="btn-arrow" aria-hidden="true">→</span></>
+                  )}
                 </Link>
               </div>
             </article>

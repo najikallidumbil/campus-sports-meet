@@ -56,7 +56,7 @@ export function Registration({ data, event, team, submit }: Props) {
   const roster = data.students.filter(s => s.team_id === team)
   const search = useDeferredValue(query.trim().toLowerCase())
   const [limit, setLimit] = useState(24)
-  const matches = roster.filter(s => s.name.toLowerCase().includes(search))
+  const matches = roster.filter(s => s.name.toLowerCase().includes(search) || (s.chest_number && s.chest_number.toLowerCase().includes(search)))
   const visible = matches.slice(0, limit)
 
   const capacity = isMultiGroup ? (event.group_size ?? 0) : stdCapacity
@@ -143,13 +143,13 @@ export function Registration({ data, event, team, submit }: Props) {
 
       {/* Multi-Group Tabs Selector */}
       {isMultiGroup && (
-        <div className="multi-group-selector-card" style={{ marginBottom: 16 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>
-              Multi-Group Competition (Max 2 Groups · Max {capacity * 2} Students)
+        <div className="multi-group-selector-card">
+          <div className="multi-group-header">
+            <span className="multi-group-title">
+              Multi-Group Squad Selection (Max 2 Groups · {capacity * 2} Players Total)
             </span>
-            <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
-              Total: {idsA.length + idsB.length}/{capacity * 2}
+            <span className="multi-group-total-badge">
+              Combined: {idsA.length + idsB.length}/{capacity * 2}
             </span>
           </div>
 
@@ -157,38 +157,22 @@ export function Registration({ data, event, team, submit }: Props) {
             className="multi-group-tabs-row"
             role="tablist"
             aria-label="Select competing group"
-            style={{ display: 'flex', gap: 8 }}
           >
             <button
               type="button"
               role="tab"
               aria-selected={activeGroup === 'A'}
               onClick={() => setActiveGroup('A')}
-              className={`group-tab-button ${activeGroup === 'A' ? 'active' : ''}`}
-              style={{
-                flex: 1,
-                padding: '10px 14px',
-                borderRadius: 8,
-                border: activeGroup === 'A' ? '2px solid #005A36' : '1px solid #cbd5e1',
-                background: activeGroup === 'A' ? '#e6f4ea' : '#f8fafc',
-                color: activeGroup === 'A' ? '#005A36' : '#475569',
-                fontWeight: activeGroup === 'A' ? 700 : 500,
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                cursor: 'pointer'
-              }}
+              className={`group-tab-btn ${activeGroup === 'A' ? 'active' : ''}`}
             >
-              <span>Group A</span>
+              <div className="group-tab-label-wrap">
+                <span className="group-letter-badge">A</span>
+                <span className="group-tab-name">Group A Squad</span>
+              </div>
               <span
-                style={{
-                  fontSize: '0.82rem',
-                  padding: '2px 8px',
-                  borderRadius: 12,
-                  background: idsA.length === capacity && !entryA?.is_draft ? '#dcfce7' : '#e2e8f0',
-                  color: idsA.length === capacity && !entryA?.is_draft ? '#166534' : '#475569',
-                  fontWeight: 700
-                }}
+                className={`group-tab-count-pill ${
+                  idsA.length === capacity && !entryA?.is_draft ? 'count-full' : ''
+                }`}
               >
                 {idsA.length}/{capacity} {idsA.length === capacity && !entryA?.is_draft ? '✓' : ''}
               </span>
@@ -199,31 +183,16 @@ export function Registration({ data, event, team, submit }: Props) {
               role="tab"
               aria-selected={activeGroup === 'B'}
               onClick={() => setActiveGroup('B')}
-              className={`group-tab-button ${activeGroup === 'B' ? 'active' : ''}`}
-              style={{
-                flex: 1,
-                padding: '10px 14px',
-                borderRadius: 8,
-                border: activeGroup === 'B' ? '2px solid #005A36' : '1px solid #cbd5e1',
-                background: activeGroup === 'B' ? '#e6f4ea' : '#f8fafc',
-                color: activeGroup === 'B' ? '#005A36' : '#475569',
-                fontWeight: activeGroup === 'B' ? 700 : 500,
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                cursor: 'pointer'
-              }}
+              className={`group-tab-btn ${activeGroup === 'B' ? 'active' : ''}`}
             >
-              <span>Group B</span>
+              <div className="group-tab-label-wrap">
+                <span className="group-letter-badge">B</span>
+                <span className="group-tab-name">Group B Squad</span>
+              </div>
               <span
-                style={{
-                  fontSize: '0.82rem',
-                  padding: '2px 8px',
-                  borderRadius: 12,
-                  background: idsB.length === capacity && !entryB?.is_draft ? '#dcfce7' : '#e2e8f0',
-                  color: idsB.length === capacity && !entryB?.is_draft ? '#166534' : '#475569',
-                  fontWeight: 700
-                }}
+                className={`group-tab-count-pill ${
+                  idsB.length === capacity && !entryB?.is_draft ? 'count-full' : ''
+                }`}
               >
                 {idsB.length}/{capacity} {idsB.length === capacity && !entryB?.is_draft ? '✓' : ''}
               </span>
@@ -235,17 +204,17 @@ export function Registration({ data, event, team, submit }: Props) {
       {/* Current Selection Summary Card */}
       <div className="selection-summary-card">
         <div className="selection-header">
-          <div>
-            <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>
-              {isMultiGroup ? `Group ${activeGroup} Lineup` : group ? 'Group lineup' : 'Individual participants'}
+          <div className="selection-title-group">
+            <h3 className="selection-heading">
+              {isMultiGroup ? `Group ${activeGroup} Lineup` : group ? 'Group Lineup' : 'Individual Lineup'}
             </h3>
-            <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
-              Required {capacity} {group ? 'group members' : 'participants'}
+            <span className="selection-subtext">
+              {group ? `Requires exactly ${capacity} players` : `Allows up to ${capacity} participants`}
             </span>
           </div>
           <div className="selection-badge">
             <span className={`slot-count ${isFull ? 'full' : ''}`}>
-              {currentIds.length} / {capacity}
+              {currentIds.length} / {capacity} slots
             </span>
           </div>
         </div>
@@ -258,53 +227,73 @@ export function Registration({ data, event, team, submit }: Props) {
           />
         </div>
 
-        {/* Selected Participants List */}
-        <ol className="selected-roster-list">
-          {Array.from({ length: group ? Math.max(capacity, currentIds.length) : currentIds.length }, (_, i) => {
-            const student = roster.find(s => s.id === currentIds[i])
-            return (
-              <li key={i} className={`selected-slot-item ${student ? 'filled' : 'vacant'}`}>
-                {student ? (
-                  <div className="slot-filled-content">
-                    <div className="slot-student-info">
-                      <StudentPhoto student={student} />
-                      <span className="slot-student-name">{student.name}</span>
+        {/* Selected Participants Chips & Slots */}
+        {currentIds.length === 0 ? (
+          <div className="empty-roster-prompt">
+            <p className="empty-prompt-title">No participants added yet</p>
+            <p className="empty-prompt-hint">Tap any eligible student from the roster below to fill slots.</p>
+          </div>
+        ) : (
+          <div className="selected-roster-grid">
+            {currentIds.map((id, index) => {
+              const student = roster.find(s => s.id === id)
+              if (!student) return null
+              return (
+                <div key={student.id} className="selected-athlete-chip">
+                  <div className="athlete-chip-left">
+                    <span className="slot-number-tag">#{index + 1}</span>
+                    <StudentPhoto student={student} />
+                    <div className="athlete-chip-meta">
+                      <span className="athlete-chip-name">{student.name}</span>
+                      {student.chest_number && (
+                        <span className="athlete-chest-tag">Chest: {student.chest_number}</span>
+                      )}
                     </div>
-                    <button
-                      type="button"
-                      className="slot-remove-btn"
-                      disabled={locked}
-                      onClick={() => toggle(student.id)}
-                      aria-label={`Remove ${student.name}`}
-                    >
-                      Remove
-                    </button>
                   </div>
-                ) : (
-                  <span className="slot-vacant-text">
-                    Slot {i + 1} · Available
-                  </span>
-                )}
-              </li>
-            )
-          })}
-        </ol>
+                  <button
+                    type="button"
+                    className="chip-remove-btn"
+                    disabled={locked}
+                    onClick={() => toggle(student.id)}
+                    aria-label={`Remove ${student.name}`}
+                  >
+                    ✕
+                  </button>
+                </div>
+              )
+            })}
+            {/* Show remaining vacant slots as compact indicators */}
+            {group && currentIds.length < capacity && (
+              Array.from({ length: capacity - currentIds.length }, (_, i) => (
+                <div key={`vacant-${i}`} className="vacant-slot-chip" aria-hidden="true">
+                  <span className="vacant-slot-icon">+</span>
+                  <span className="vacant-slot-label">Slot {currentIds.length + i + 1} Open</span>
+                </div>
+              ))
+            )}
+          </div>
+        )}
       </div>
 
       {/* Student Roster Search & Picker */}
       <div className="roster-picker-section">
         <div className="picker-search-bar">
-          <label htmlFor="student-search-input" className="search-label">
-            Search team roster
-          </label>
+          <div className="search-header-row">
+            <label htmlFor="student-search-input" className="search-label">
+              Team Student Roster ({matches.length} eligible)
+            </label>
+            <span className="search-hint">Tap student to select/deselect</span>
+          </div>
           <div className="search-input-wrap">
+            <span className="search-icon" aria-hidden="true">🔍</span>
             <input
               id="student-search-input"
               type="search"
-              placeholder="Filter students by name..."
+              placeholder="Filter students by name or chest number..."
               value={query}
               onChange={e => setQuery(e.target.value)}
               className="student-search-input"
+              aria-label="Filter student roster"
             />
             {query && (
               <button
@@ -320,7 +309,7 @@ export function Registration({ data, event, team, submit }: Props) {
         </div>
 
         {/* Roster List */}
-        <div className="picker" role="list" aria-label="Student roster options">
+        <div className="picker-list-container" role="list" aria-label="Student roster options">
           {visible.map(s => {
             const checked = currentIds.includes(s.id)
             const inOtherGroup = isMultiGroup && otherIds.includes(s.id)
@@ -348,47 +337,58 @@ export function Registration({ data, event, team, submit }: Props) {
                   }
                 }}
               >
-                <label className="choice">
+                <div className="student-main-info">
                   <input
                     type="checkbox"
                     checked={checked}
                     disabled={isDisabled}
                     onChange={() => toggle(s.id)}
+                    aria-label={`Select ${s.name}`}
+                    className="student-checkbox"
                   />
-                  <StudentPhoto student={s} />
-                  <span className="student-name">{s.name}</span>
-                </label>
-                {inOtherGroup && (
-                  <span
-                    className="limit-warning group-duplicate-badge"
-                    style={{
-                      background: '#fef3c7',
-                      color: '#92400e',
-                      border: '1px solid #fde68a',
-                      borderRadius: 4,
-                      padding: '2px 8px',
-                      fontSize: '0.78rem',
-                      fontWeight: 600
-                    }}
-                  >
-                    Already registered in Group {otherGroupLabel}.
-                  </span>
-                )}
-                {p && !inOtherGroup && <ParticipationSummary data={p} id={s.id} />}
-                {blocked && !inOtherGroup && (
-                  <span className="limit-warning">
-                    Max {cap} Cat {event.category} events reached
-                  </span>
-                )}
-                {atStudentLimit && !blocked && !inOtherGroup && (
-                  <span className="limit-warning">Student event limit reached</span>
-                )}
+                  <div className="student-photo-wrapper">
+                    <StudentPhoto student={s} />
+                    {checked && <span className="photo-check-badge" aria-hidden="true">✓</span>}
+                  </div>
+                  <div className="student-details">
+                    <span className="student-name">{s.name}</span>
+                    {s.chest_number && (
+                      <span className="student-chest-badge">#{s.chest_number}</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="student-badges-col">
+                  {inOtherGroup && (
+                    <span className="limit-warning group-duplicate-badge">
+                      ⚠️ In Group {otherGroupLabel}
+                    </span>
+                  )}
+                  {p && !inOtherGroup && <ParticipationSummary data={p} id={s.id} />}
+                  {blocked && !inOtherGroup && (
+                    <span className="limit-warning">
+                      Max {cap} Cat {event.category} events reached
+                    </span>
+                  )}
+                  {atStudentLimit && !blocked && !inOtherGroup && (
+                    <span className="limit-warning">Student event limit reached</span>
+                  )}
+                </div>
               </div>
             )
           })}
 
           {matches.length === 0 && (
-            <p className="no-matches-text">No students found matching &quot;{query}&quot;.</p>
+            <div className="no-matches-box">
+              <p className="no-matches-text">No students found matching &quot;{query}&quot;.</p>
+              <button
+                type="button"
+                className="reset-search-btn"
+                onClick={() => setQuery('')}
+              >
+                Clear search filter
+              </button>
+            </div>
           )}
 
           {matches.length > limit && (

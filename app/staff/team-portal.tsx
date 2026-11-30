@@ -78,15 +78,34 @@ export default async function TeamPortal({section='',q={}}:{section?:string;q?:P
   const e=events.find(x=>x.id===selected);if(!e)notFound()
   const [students,settings]=await Promise.all([paged<Student>('students?'+scope+'&order=name,id'),db<{student_limit:number|null}[]>('meet_settings?select=student_limit')])
   // Send only the roster fields used by the participant picker.
-  d.students=students.map(({id,name,team_id,photo_url,profile_photo_url,image_link})=>({id,name,team_id,photo_url:photo_url||profile_photo_url||image_link}))
+  d.students=students.map(({id,name,team_id,chest_number,photo_url,profile_photo_url,image_link})=>({id,name,team_id,chest_number,photo_url:photo_url||profile_photo_url||image_link}))
   d.participation=await loadParticipation(db,students.map(s=>s.id))
   d.studentLimit=settings[0]?.student_limit??null
+  const isMulti = e.kind==='team' && (e.max_groups ?? 1) > 1
   return (
     <div className="picker-detail-view">
-      <Link href={'/staff/'+section} className="back-link">← Back to {section==='register'?'Event Registration':'My Registrations'}</Link>
-      <div className="picker-header-strip">
-        <h2>{e.name}</h2>
-        <span className="event-cat-tag">Category {e.category} · {e.kind==='team'?((e.max_groups ?? 1) > 1 ? `Group (2×${e.group_size})` : `Group (${e.group_size})`):'Individual'}</span>
+      <div className="detail-top-nav">
+        <Link href={'/staff/'+section} className="back-nav-pill">
+          <span className="arrow" aria-hidden="true">←</span> Back to {section==='register'?'Event Registration':'My Registrations'}
+        </Link>
+      </div>
+      <div className="picker-header-card">
+        <div className="header-meta-top">
+          <span className={`cat-pill-badge cat-${e.category.toLowerCase()}`}>
+            Category {e.category}
+          </span>
+          <span className="header-format-pill">
+            {e.kind==='team'?(isMulti ? `Multi-Group (2×${e.group_size} players)` : `Group (${e.group_size} players)`):`Individual (max ${e.team_limit ?? 2} athletes)`}
+          </span>
+        </div>
+        <h1 className="picker-event-title">{e.name}</h1>
+        <p className="picker-event-desc">
+          {isMulti
+            ? `Two distinct squads (Group A and Group B) of ${e.group_size} players each. Select students below for each group. Duplicate participation across groups is strictly prevented.`
+            : e.kind==='team'
+            ? `Team group entry requiring exactly ${e.group_size} players. Drafts can be saved before final submission.`
+            : `Individual competition allowing up to ${e.team_limit ?? 2} athletes from your team.`}
+        </p>
       </div>
       <TeamEditor data={d} event={e} team={team}/>
     </div>
