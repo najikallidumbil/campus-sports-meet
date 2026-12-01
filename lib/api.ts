@@ -26,7 +26,7 @@ export async function input(req: NextRequest): Promise<Record<string,string>> {
   try {
     const result = JSON.parse(raw+decoder.decode())
     if (!result || typeof result !== 'object' || Array.isArray(result)) throw Error()
-    return Object.fromEntries(Object.entries(result).map(([k,v])=>[k,typeof v==='string' || typeof v==='number' || typeof v==='boolean' ? String(v) : '']))
+    return Object.fromEntries(Object.entries(result).map(([k,v])=>[k,typeof v==='string' || typeof v==='number' || typeof v==='boolean' ? String(v) : Array.isArray(v) ? JSON.stringify(v) : '']))
   } catch { throw new SportsError(400,'Invalid form.') }
 }
 

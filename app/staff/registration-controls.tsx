@@ -1,15 +1,25 @@
 'use client'
-import { useState, useTransition, useMemo, type FormEvent } from 'react'
+import { useEffect, useState, useTransition, useMemo, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Dashboard, RegistrationControl, RegistrationStatus, SportEvent } from '@/lib/types'
 import {
   windowOpen,
-  getEffectiveRegistrationStatus,
-  type EffectiveRegistrationStatus
+  getEffectiveRegistrationStatus
 } from '@/lib/registration-policy'
 import { teamRegistration } from './registration'
 
 type Submit = (e: FormEvent<HTMLFormElement>, action: string) => void
+
+function nextClosedStatus(prev?: RegistrationStatus | null): RegistrationStatus {
+  if (prev === 'coming_soon') return 'coming_soon'
+  if (prev === 'replacement_open' || prev === 'replacement_closed') return 'replacement_closed'
+  return 'registration_closed'
+}
+
+function nextBulkStatus(prev: RegistrationStatus | null | undefined, open: boolean): RegistrationStatus {
+  if (open) return 'registration_open'
+  return nextClosedStatus(prev)
+}
 
 const ist = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Asia/Kolkata',
@@ -35,9 +45,24 @@ export default function RegistrationControls({
   busy: boolean
 }) {
   const router = useRouter()
-  const [isPending, startTransition] = useTransition()
+  const [, startTransition] = useTransition()
   const [activePendingTarget, setActivePendingTarget] = useState<string | null>(null)
   const [localMessage, setLocalMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null)
+  const [localControls, setLocalControls] = useState<RegistrationControl[]>(data.controls)
+  const [localEvents, setLocalEvents] = useState<SportEvent[]>(data.events)
+
+  useEffect(() => {
+    setLocalControls(data.controls)
+  }, [data.controls])
+
+  useEffect(() => {
+    setLocalEvents(data.events)
+  }, [data.events])
+
+  const effectiveData = useMemo(
+    () => ({ ...data, controls: localControls, events: localEvents }),
+    [data, localControls, localEvents]
+  )
 
   // Filters, view mode & selection state for Level 3 (Event Controls)
   const [categoryFilter, setCategoryFilter] = useState<string>('')
@@ -90,6 +115,49 @@ export default function RegistrationControls({
         throw new Error(err.error || 'Failed to update registration setting.')
       }
 
+      // Immediately update local state for instant UI feedback
+      if (scope === 'event') {
+        const existingEvent = localEvents.find(e => e.id === target)
+        const nextStatus: RegistrationStatus =
+          customDates?.registration_status ??
+          (open ? 'registration_open' : nextClosedStatus(existingEvent?.registration_status))
+        const nextOpen = nextStatus === 'registration_open' || nextStatus === 'replacement_open'
+
+        setLocalEvents(prev =>
+          prev.map(ev =>
+            ev.id === target
+              ? { ...ev, registration_open: nextOpen, registration_status: nextStatus }
+              : ev
+          )
+        )
+        setLocalControls(prev => {
+          const idx = prev.findIndex(c => c.scope === 'event' && c.target === target)
+          const base = idx >= 0 ? prev[idx] : { scope: 'event' as const, target, registration_open: nextOpen, opens_at: null, closes_at: null }
+          const updated: RegistrationControl = {
+            ...base,
+            registration_open: customDates?.opens_at !== undefined || customDates?.closes_at !== undefined ? open : nextOpen,
+            registration_status: nextStatus,
+            opens_at: customDates?.opens_at !== undefined ? (customDates.opens_at || null) : base.opens_at,
+            closes_at: customDates?.closes_at !== undefined ? (customDates.closes_at || null) : base.closes_at
+          }
+          if (idx >= 0) return prev.map((c, i) => (i === idx ? updated : c))
+          return [...prev, updated]
+        })
+      } else {
+        setLocalControls(prev => {
+          const idx = prev.findIndex(c => c.scope === scope && c.target === target)
+          const base = idx >= 0 ? prev[idx] : { scope, target, registration_open: open, opens_at: null, closes_at: null }
+          const updated: RegistrationControl = {
+            ...base,
+            registration_open: open,
+            opens_at: customDates?.opens_at !== undefined ? (customDates.opens_at || null) : base.opens_at,
+            closes_at: customDates?.closes_at !== undefined ? (customDates.closes_at || null) : base.closes_at
+          }
+          if (idx >= 0) return prev.map((c, i) => (i === idx ? updated : c))
+          return [...prev, updated]
+        })
+      }
+
       const statusLabels: Record<RegistrationStatus, string> = {
         coming_soon: 'Coming Soon',
         registration_open: 'Registration Open',
@@ -100,12 +168,12 @@ export default function RegistrationControls({
 
       flash(
         scope === 'global'
-          ? `Global registration ${open ? 'opened' : 'closed'}.`
+          ? `Global master switch ${open ? 'opened' : 'closed'}.`
           : scope === 'category'
-          ? `Category ${target} registration ${open ? 'opened' : 'closed'}.`
+          ? `Category ${target} switch ${open ? 'opened' : 'closed'}.`
           : customDates?.registration_status
           ? `Event status set to ${statusLabels[customDates.registration_status]}.`
-          : `Event registration ${open ? 'opened' : 'closed'}.`
+          : `Event registration ${open ? 'unlocked' : 'locked'}.`
       )
 
       startTransition(() => {
@@ -118,15 +186,52 @@ export default function RegistrationControls({
     }
   }
 
-  // Bulk event action
+  async function ensureSwitchOpen(scope: 'global' | 'category', target: string) {
+    const res = await fetch('/api/manage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'registration_control',
+        scope,
+        target,
+        registration_open: 'true'
+      })
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || `Failed to open ${scope} switch.`)
+    }
+    setLocalControls(prev =>
+      prev.map(c => (c.scope === scope && c.target === target ? { ...c, registration_open: true } : c))
+    )
+  }
+
+  // Bulk event action (Global Lock/Unlock, Category Lock/Unlock, Selected Lock/Unlock)
   async function executeBulkEventAction(
     mode: 'all' | 'category' | 'selected',
     open: boolean,
     options?: { category?: string; event_ids?: string[] }
   ) {
-    const key = `bulk:${mode}`
+    const key = mode === 'category' ? `bulk:category:${options?.category}` : `bulk:${mode}`
     setActivePendingTarget(key)
     try {
+      // If unlocking globally or by category, ensure higher-level master/category switches aren't blocking
+      if (open) {
+        if (!globalControl.registration_open) {
+          await ensureSwitchOpen('global', 'meet')
+        }
+        if (mode === 'all') {
+          for (const cat of categoryControls) {
+            if (!cat.registration_open) await ensureSwitchOpen('category', cat.target)
+          }
+        } else if (mode === 'category' && options?.category) {
+          const catCtrl = categoryControls.find(c => c.target === options.category)
+          if (catCtrl && !catCtrl.registration_open) {
+            await ensureSwitchOpen('category', options.category)
+          }
+        }
+      }
+
       const res = await fetch('/api/manage', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -144,12 +249,55 @@ export default function RegistrationControls({
         throw new Error(err.error || 'Failed to execute bulk registration action.')
       }
 
+      const matchesTarget = (ev: SportEvent) =>
+        mode === 'all' ||
+        (mode === 'category' && ev.category === options?.category) ||
+        (mode === 'selected' && Boolean(options?.event_ids?.includes(ev.id)))
+
+      const affectedIds = new Set(localEvents.filter(matchesTarget).map(e => e.id))
+
+      setLocalEvents(prev =>
+        prev.map(ev =>
+          affectedIds.has(ev.id)
+            ? {
+                ...ev,
+                registration_open: open,
+                registration_status: nextBulkStatus(ev.registration_status, open)
+              }
+            : ev
+        )
+      )
+      setLocalControls(prev => {
+        const updatedIds = new Set<string>()
+        const next = prev.map(c => {
+          if (c.scope === 'event' && affectedIds.has(c.target)) {
+            updatedIds.add(c.target)
+            const nextStatus = nextBulkStatus(c.registration_status, open)
+            return { ...c, registration_open: open, registration_status: nextStatus }
+          }
+          return c
+        })
+        for (const ev of localEvents) {
+          if (affectedIds.has(ev.id) && !updatedIds.has(ev.id)) {
+            next.push({
+              scope: 'event',
+              target: ev.id,
+              registration_open: open,
+              registration_status: nextBulkStatus(ev.registration_status, open),
+              opens_at: null,
+              closes_at: null
+            })
+          }
+        }
+        return next
+      })
+
       flash(
         mode === 'all'
-          ? `All events registration set to ${open ? 'OPEN' : 'CLOSED'}.`
+          ? `All events ${open ? 'unlocked' : 'locked'}.`
           : mode === 'category'
-          ? `All Category ${options?.category} events set to ${open ? 'OPEN' : 'CLOSED'}.`
-          : `${options?.event_ids?.length ?? 0} selected event(s) set to ${open ? 'OPEN' : 'CLOSED'}.`
+          ? `All Category ${options?.category} events ${open ? 'unlocked' : 'locked'}.`
+          : `${options?.event_ids?.length ?? 0} selected event(s) ${open ? 'unlocked' : 'locked'}.`
       )
 
       if (mode === 'selected') {
@@ -167,7 +315,7 @@ export default function RegistrationControls({
   }
 
   // Global control lookup
-  const globalControl = data.controls.find(c => c.scope === 'global') || {
+  const globalControl = localControls.find(c => c.scope === 'global') || {
     scope: 'global' as const,
     target: 'meet',
     registration_open: true,
@@ -178,7 +326,7 @@ export default function RegistrationControls({
   // Category controls lookup
   const categoryControls = (['A', 'B', 'C'] as const).map(cat => {
     return (
-      data.controls.find(c => c.scope === 'category' && c.target === cat) || {
+      localControls.find(c => c.scope === 'category' && c.target === cat) || {
         scope: 'category' as const,
         target: cat,
         registration_open: true,
@@ -190,19 +338,19 @@ export default function RegistrationControls({
 
   // Precompute effective status for all events
   const eventStates = useMemo(() => {
-    return data.events.map(event => {
-      const c = data.controls.find(ctrl => ctrl.scope === 'event' && ctrl.target === event.id) || {
+    return localEvents.map(event => {
+      const c = localControls.find(ctrl => ctrl.scope === 'event' && ctrl.target === event.id) || {
         scope: 'event' as const,
         target: event.id,
         registration_open: event.registration_open ?? false,
         opens_at: null,
         closes_at: null
       }
-      const eff = getEffectiveRegistrationStatus(data, event)
-      const registeredCount = data.members.filter(m => m.event_id === event.id).length
+      const eff = getEffectiveRegistrationStatus(effectiveData, event)
+      const registeredCount = effectiveData.members.filter(m => m.event_id === event.id).length
       return { event, control: c, eff, registeredCount }
     })
-  }, [data])
+  }, [effectiveData, localControls, localEvents])
 
   // Filtered events
   const filteredEvents = useMemo(() => {
@@ -253,7 +401,7 @@ export default function RegistrationControls({
 
   return (
     <fieldset
-      disabled={parentBusy || isPending}
+      disabled={parentBusy}
       className="competition reg-control-wrapper"
       id="registration-control"
       style={{ border: 'none', padding: 0, margin: 0 }}
@@ -273,17 +421,23 @@ export default function RegistrationControls({
           ========================================================================= */}
       <section className="reg-master-overview-bar">
         <div className="master-bar-main">
-          {/* Global Master Status Tile */}
+          {/* Global Lock / Unlock Tile */}
           <div className="master-tile global-tile">
             <div className="tile-header">
-              <span className="tile-level-tag">Level 1 · Master Switch</span>
+              <span className="tile-level-tag">Level 1 · Global Lock &amp; Unlock</span>
               <span className="timezone-tag">Asia/Kolkata (IST)</span>
             </div>
             <div className="tile-content">
               <div className="tile-title-row">
                 <h3 className="tile-title">Global Registration</h3>
-                <span className={`status-pill-badge ${globalControl.registration_open ? 'open' : 'closed'}`}>
-                  {globalControl.registration_open ? '● Master OPEN' : '○ Master CLOSED'}
+                <span className={`status-pill-badge ${globalControl.registration_open && totalOpenEvents > 0 ? 'open' : 'closed'}`}>
+                  {!globalControl.registration_open
+                    ? '○ Master LOCKED'
+                    : totalOpenEvents === localEvents.length && localEvents.length > 0
+                    ? `● All ${localEvents.length} Unlocked`
+                    : totalOpenEvents === 0
+                    ? '○ All Locked'
+                    : `◐ ${totalOpenEvents} / ${localEvents.length} Unlocked`}
                 </span>
               </div>
               <p className="tile-hint">
@@ -293,41 +447,48 @@ export default function RegistrationControls({
                 )}
               </p>
             </div>
-            <div className="tile-actions">
-              {globalControl.registration_open ? (
-                <button
-                  type="button"
-                  className="btn-danger-sm"
-                  disabled={activePendingTarget === 'global:meet'}
-                  onClick={() => {
-                    if (confirm('Close All Registrations globally? Individual event settings will be safely retained.')) {
-                      updateSingleControl('global', 'meet', false)
-                    }
-                  }}
-                >
-                  {activePendingTarget === 'global:meet' ? 'Closing...' : 'Close Master'}
-                </button>
-              ) : (
+            <div className="tile-actions" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {!globalControl.registration_open && (
                 <button
                   type="button"
                   className="btn-primary-sm"
                   disabled={activePendingTarget === 'global:meet'}
-                  onClick={() => {
-                    if (confirm('Open All Registrations globally? Only events individually set to open will become active.')) {
-                      updateSingleControl('global', 'meet', true)
-                    }
-                  }}
+                  onClick={() => updateSingleControl('global', 'meet', true)}
                 >
-                  {activePendingTarget === 'global:meet' ? 'Opening...' : 'Open Master'}
+                  {activePendingTarget === 'global:meet' ? 'Unblocking...' : 'Unblock Master'}
                 </button>
               )}
+              <button
+                type="button"
+                className="btn-primary-sm"
+                disabled={activePendingTarget === 'bulk:all'}
+                onClick={() => {
+                  if (confirm(`Unlock ALL ${localEvents.length} events? You can still lock individual events afterward.`)) {
+                    executeBulkEventAction('all', true)
+                  }
+                }}
+              >
+                {activePendingTarget === 'bulk:all' ? 'Updating...' : 'Global Unlock'}
+              </button>
+              <button
+                type="button"
+                className="btn-danger-sm"
+                disabled={activePendingTarget === 'bulk:all'}
+                onClick={() => {
+                  if (confirm(`Lock ALL ${localEvents.length} events? You can still unlock individual events afterward.`)) {
+                    executeBulkEventAction('all', false)
+                  }
+                }}
+              >
+                {activePendingTarget === 'bulk:all' ? 'Updating...' : 'Global Lock'}
+              </button>
             </div>
           </div>
 
-          {/* Category Switches Grid */}
+          {/* Category Lock / Unlock Grid */}
           <div className="master-tile categories-tile">
             <div className="tile-header">
-              <span className="tile-level-tag">Level 2 · Category Switches</span>
+              <span className="tile-level-tag">Level 2 · Category Lock &amp; Unlock</span>
               <button
                 type="button"
                 className="toggle-schedule-btn"
@@ -338,31 +499,60 @@ export default function RegistrationControls({
             </div>
             <div className="category-chips-row">
               {categoryControls.map(c => {
-                const isCatPending = activePendingTarget === `category:${c.target}`
+                const isCatPending =
+                  activePendingTarget === `category:${c.target}` ||
+                  activePendingTarget === `bulk:category:${c.target}`
+                const catEvents = eventStates.filter(s => s.event.category === c.target)
+                const catOpenCount = catEvents.filter(s => s.eff.isOpen).length
+                const allCatOpen = catEvents.length > 0 && catOpenCount === catEvents.length
                 return (
                   <div key={`cat-${c.target}`} className="cat-switch-chip">
                     <div className="cat-chip-info">
                       <strong className="cat-name">Category {c.target}</strong>
-                      <span className={`cat-pill-status ${c.registration_open ? 'on' : 'off'}`}>
-                        {c.registration_open ? 'ON' : 'OFF'}
+                      <span className={`cat-pill-status ${c.registration_open && catOpenCount > 0 ? 'on' : 'off'}`}>
+                        {!c.registration_open ? 'BLOCKED' : `${catOpenCount}/${catEvents.length} OPEN`}
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      disabled={isCatPending}
-                      className={`cat-action-btn ${c.registration_open ? 'btn-close-cat' : 'btn-open-cat'}`}
-                      onClick={() => {
-                        const next = !c.registration_open
-                        const prompt = next
-                          ? `Open Category ${c.target}? Individually open events will accept entries.`
-                          : `Suspend Category ${c.target}? Events will be blocked while keeping event settings.`
-                        if (confirm(prompt)) {
-                          updateSingleControl('category', c.target, next)
-                        }
-                      }}
-                    >
-                      {isCatPending ? '...' : c.registration_open ? 'Close' : 'Open'}
-                    </button>
+                    <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                      {!c.registration_open && (
+                        <button
+                          type="button"
+                          disabled={isCatPending}
+                          className="cat-action-btn btn-open-cat"
+                          onClick={() => updateSingleControl('category', c.target, true)}
+                        >
+                          Unblock
+                        </button>
+                      )}
+                      {!allCatOpen && (
+                        <button
+                          type="button"
+                          disabled={isCatPending}
+                          className="cat-action-btn btn-open-cat"
+                          onClick={() => {
+                            if (confirm(`Unlock all Category ${c.target} events?`)) {
+                              executeBulkEventAction('category', true, { category: c.target })
+                            }
+                          }}
+                        >
+                          {isCatPending ? '...' : 'Unlock'}
+                        </button>
+                      )}
+                      {catOpenCount > 0 && (
+                        <button
+                          type="button"
+                          disabled={isCatPending}
+                          className="cat-action-btn btn-close-cat"
+                          onClick={() => {
+                            if (confirm(`Lock all Category ${c.target} events? You can still unlock individual events.`)) {
+                              executeBulkEventAction('category', false, { category: c.target })
+                            }
+                          }}
+                        >
+                          {isCatPending ? '...' : 'Lock'}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )
               })}
@@ -441,7 +631,7 @@ export default function RegistrationControls({
             <span className="level-subtitle">Level 3 · Individual Event Switches</span>
             <h3 className="section-heading">
               Event Registration Controls
-              <span className="count-pill">{filteredEvents.length} of {data.events.length}</span>
+              <span className="count-pill">{filteredEvents.length} of {localEvents.length}</span>
             </h3>
           </div>
 
@@ -473,10 +663,10 @@ export default function RegistrationControls({
           {/* Horizontal scrollable category pills */}
           <div className="filter-pills-row" role="tablist" aria-label="Category filter">
             {[
-              { key: '', label: `All (${data.events.length})` },
-              { key: 'A', label: `Category A (${data.events.filter(e => e.category === 'A').length})` },
-              { key: 'B', label: `Category B (${data.events.filter(e => e.category === 'B').length})` },
-              { key: 'C', label: `Category C (${data.events.filter(e => e.category === 'C').length})` }
+              { key: '', label: `All (${localEvents.length})` },
+              { key: 'A', label: `Category A (${localEvents.filter(e => e.category === 'A').length})` },
+              { key: 'B', label: `Category B (${localEvents.filter(e => e.category === 'B').length})` },
+              { key: 'C', label: `Category C (${localEvents.filter(e => e.category === 'C').length})` }
             ].map(({ key, label }) => (
               <button
                 key={key}
@@ -497,7 +687,7 @@ export default function RegistrationControls({
               className="status-filter-select"
               aria-label="Filter events by status"
             >
-              <option value="all">All Statuses ({data.events.length})</option>
+              <option value="all">All Statuses ({localEvents.length})</option>
               <option value="coming_soon">Coming Soon</option>
               <option value="registration_open">Registration Open</option>
               <option value="registration_closed">Registration Closed</option>
@@ -602,12 +792,12 @@ export default function RegistrationControls({
               </div>
             ) : (
               <div className="bulk-cat-buttons">
-                <span className="cluster-label">All 29 Events:</span>
+                <span className="cluster-label">All {localEvents.length} Events:</span>
                 <button
                   type="button"
                   className="btn-shortcut"
                   onClick={() => {
-                    if (confirm(`Open registration setting for ALL ${data.events.length} events?`)) {
+                    if (confirm(`Open registration setting for ALL ${localEvents.length} events?`)) {
                       executeBulkEventAction('all', true)
                     }
                   }}
@@ -618,7 +808,7 @@ export default function RegistrationControls({
                   type="button"
                   className="btn-shortcut danger"
                   onClick={() => {
-                    if (confirm(`Close registration setting for ALL ${data.events.length} events?`)) {
+                    if (confirm(`Close registration setting for ALL ${localEvents.length} events?`)) {
                       executeBulkEventAction('all', false)
                     }
                   }}
@@ -682,8 +872,8 @@ export default function RegistrationControls({
                           <details className="inline-lineup-toggle">
                             <summary>Lineups</summary>
                             <div className="lineup-popover">
-                              {data.teams.map(team => {
-                                const state = teamRegistration(data, event, team.id)
+                              {effectiveData.teams.map(team => {
+                                const state = teamRegistration(effectiveData, event, team.id)
                                 return (
                                   <div key={team.id} className="lineup-team-item">
                                     <span>{team.name}:</span>
@@ -881,8 +1071,8 @@ export default function RegistrationControls({
                     <details className="card-lineup-details">
                       <summary>Team Lineups</summary>
                       <div className="lineup-dropdown">
-                        {data.teams.map(team => {
-                          const state = teamRegistration(data, event, team.id)
+                        {effectiveData.teams.map(team => {
+                          const state = teamRegistration(effectiveData, event, team.id)
                           return (
                             <div key={team.id} className="lineup-row-item">
                               <span>{team.name}:</span>
@@ -1014,7 +1204,7 @@ export default function RegistrationControls({
             <div key={h.id} className="audit-log-item">
               <strong>{ist.format(new Date(h.recorded_at))} IST</strong> ·{' '}
               <span className="audit-action">{h.action}</span> ({h.scope} /{' '}
-              {data.events.find(e => e.id === h.target)?.name || h.target})
+              {localEvents.find(e => e.id === h.target)?.name || h.target})
               {h.action === 'override'
                 ? ` · ${h.details?.operation} · ${data.teams.find(t => t.id === h.details?.team_id)?.name ?? ''}`
                 : ''}
