@@ -137,8 +137,8 @@ export default function RegistrationControls({
             ...base,
             registration_open: customDates?.opens_at !== undefined || customDates?.closes_at !== undefined ? open : nextOpen,
             registration_status: nextStatus,
-            opens_at: customDates?.opens_at !== undefined ? (customDates.opens_at || null) : base.opens_at,
-            closes_at: customDates?.closes_at !== undefined ? (customDates.closes_at || null) : base.closes_at
+            opens_at: customDates?.opens_at !== undefined ? (customDates.opens_at ? `${customDates.opens_at}:00+05:30` : null) : base.opens_at,
+            closes_at: customDates?.closes_at !== undefined ? (customDates.closes_at ? `${customDates.closes_at}:00+05:30` : null) : base.closes_at
           }
           if (idx >= 0) return prev.map((c, i) => (i === idx ? updated : c))
           return [...prev, updated]
@@ -150,8 +150,8 @@ export default function RegistrationControls({
           const updated: RegistrationControl = {
             ...base,
             registration_open: open,
-            opens_at: customDates?.opens_at !== undefined ? (customDates.opens_at || null) : base.opens_at,
-            closes_at: customDates?.closes_at !== undefined ? (customDates.closes_at || null) : base.closes_at
+            opens_at: customDates?.opens_at !== undefined ? (customDates.opens_at ? `${customDates.opens_at}:00+05:30` : null) : base.opens_at,
+            closes_at: customDates?.closes_at !== undefined ? (customDates.closes_at ? `${customDates.closes_at}:00+05:30` : null) : base.closes_at
           }
           if (idx >= 0) return prev.map((c, i) => (i === idx ? updated : c))
           return [...prev, updated]
@@ -228,6 +228,16 @@ export default function RegistrationControls({
           const catCtrl = categoryControls.find(c => c.target === options.category)
           if (catCtrl && !catCtrl.registration_open) {
             await ensureSwitchOpen('category', options.category)
+          }
+        } else if (mode === 'selected' && options?.event_ids?.length) {
+          const selectedCats = new Set(
+            localEvents.filter(e => options.event_ids?.includes(e.id)).map(e => e.category)
+          )
+          for (const cat of selectedCats) {
+            const catCtrl = categoryControls.find(c => c.target === cat)
+            if (catCtrl && !catCtrl.registration_open) {
+              await ensureSwitchOpen('category', cat)
+            }
           }
         }
       }
@@ -398,6 +408,13 @@ export default function RegistrationControls({
 
   const allVisibleSelected =
     filteredEvents.length > 0 && filteredEvents.every(e => selectedEventIds.has(e.event.id))
+
+  const isBulkPending = Boolean(
+    activePendingTarget &&
+      (activePendingTarget.startsWith('bulk:') ||
+        activePendingTarget.startsWith('global:') ||
+        activePendingTarget.startsWith('category:'))
+  )
 
   return (
     <fieldset
@@ -845,7 +862,7 @@ export default function RegistrationControls({
               </thead>
               <tbody>
                 {filteredEvents.map(({ event, control: c, eff, registeredCount }) => {
-                  const isEventPending = activePendingTarget === `event:${event.id}`
+                  const isEventPending = activePendingTarget === `event:${event.id}` || isBulkPending
                   const isSelected = selectedEventIds.has(event.id)
 
                   return (
@@ -1006,7 +1023,7 @@ export default function RegistrationControls({
         {viewMode === 'cards' && (
           <div className="reg-cards-grid">
             {filteredEvents.map(({ event, control: c, eff, registeredCount }) => {
-              const isEventPending = activePendingTarget === `event:${event.id}`
+              const isEventPending = activePendingTarget === `event:${event.id}` || isBulkPending
               const isSelected = selectedEventIds.has(event.id)
 
               return (
