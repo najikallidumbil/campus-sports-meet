@@ -1,7 +1,7 @@
 # Campus Sports Meet starter
 
 Requires Node 22.9 or newer. Install dependencies with `npm ci`, start Next.js with `npm run dev` and open the local URL printed in the terminal. With both Supabase settings absent, the scoreboard previews three unranked teams. Staff sign-in and edits require the separate sports project.
-
+ ESTFF
 ## Connect the sports database when ready
 
 1. In a **new empty sports-only Supabase project**, enable email/password Auth, disable public signup and verify the project reference in the dashboard. The SQL assumes standard Supabase Auth tables, PostgreSQL 15+ and pgcrypto installed in extensions.
