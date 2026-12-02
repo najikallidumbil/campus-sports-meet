@@ -1,0 +1,333 @@
+/* ==========================================================================
+   WAFY SPORTS — Scene 6: The Glory (Championship Trophy & Victory Footer)
+   Strictly scoped to .cinematic-home so other routes keep their default footer.
+   ========================================================================== */
+
+/* Remove duplicate default layout footer ONLY on the public homepage */
+body:has(.cinematic-home) > .meet-footer {
+  display: none;
+}
+
+.scene6-glory {
+  position: relative;
+  width: 100%;
+  min-height: clamp(640px, 94svh, 920px);
+  display: grid;
+  grid-template-rows: 1fr auto;
+  align-items: end;
+  overflow: hidden;
+  background: #150b3b;
+  color: #f7f6fb;
+  isolation: isolate;
+}
+
+/* Trophy Visual Stage */
+.scene6-stage {
+  position: absolute;
+  inset: -3%;
+  z-index: 0;
+  pointer-events: none;
+  transform-origin: 64% 44%;
+  will-change: transform;
+}
+
+.scene6-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.scene6-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 44%;
+  display: block;
+  user-select: none;
+}
+
+/* Seamless top blend from Scene 5 (#150B3B) & bottom grounding for footer legibility */
+.scene6-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      #150b3b 0%,
+      rgba(21, 11, 59, 0.56) 16%,
+      rgba(21, 11, 59, 0.06) 38%,
+      rgba(12, 6, 32, 0.25) 62%,
+      rgba(9, 4, 24, 0.86) 86%,
+      #090418 100%
+    ),
+    radial-gradient(56% 58% at 18% 60%, rgba(9, 4, 24, 0.58) 0%, transparent 100%);
+}
+
+/* Independent Golden Light Rays from top-right */
+.scene6-gold-rays {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    ellipse 52% 48% at 80% 10%,
+    rgba(255, 214, 110, 0.34) 0%,
+    rgba(255, 166, 43, 0.12) 48%,
+    transparent 80%
+  );
+  animation: gloryRays 7.5s ease-in-out infinite alternate;
+}
+
+/* Subtle Floating Golden Confetti & Dust */
+.scene6-particles {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.glory-confetti {
+  position: absolute;
+  border-radius: 2px;
+  background: linear-gradient(135deg, #fff3b0 0%, #ffb800 60%, #ff7a00 100%);
+  opacity: 0.72;
+  animation: confettiDrift var(--dur, 11s) ease-in-out var(--delay, 0s) infinite alternate;
+  will-change: transform;
+}
+
+/* Foreground Closing Message */
+.scene6-content {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding: clamp(72px, 12vh, 120px) clamp(16px, 5vw, 48px) clamp(24px, 4vh, 40px);
+  display: grid;
+  justify-items: start;
+}
+
+.scene6-copy {
+  max-width: 540px;
+  display: grid;
+  gap: 12px;
+}
+
+.scene6-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 800 0.74rem/1 var(--display);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #ffe169;
+}
+
+.scene6-title {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(2.5rem, 6vw, 4.75rem);
+  line-height: 0.88;
+  letter-spacing: -0.045em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 8px 28px rgba(5, 2, 18, 0.88);
+}
+
+.scene6-title em {
+  font-style: italic;
+  color: #ffe169;
+}
+
+.scene6-lead {
+  margin: 0;
+  font-size: clamp(0.95rem, 1.3vw, 1.08rem);
+  line-height: 1.55;
+  color: rgba(247, 246, 251, 0.92);
+  text-shadow: 0 2px 12px rgba(5, 2, 18, 0.92);
+}
+
+.scene6-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(11, 6, 30, 0.72);
+  border: 1px solid rgba(255, 225, 105, 0.35);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #ffe169;
+}
+
+/* Integrated Victory Footer anchored inside Scene 6 */
+.scene6-victory-footer {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  border-top: 1px solid rgba(255, 225, 105, 0.24);
+  background: linear-gradient(180deg, rgba(9, 4, 24, 0.72) 0%, rgba(7, 3, 18, 0.94) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.scene6-footer-inner {
+  max-width: 1180px;
+  margin-inline: auto;
+  padding: clamp(20px, 3vw, 30px) clamp(16px, 5vw, 48px);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 16px 32px;
+}
+
+.scene6-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.scene6-footer-brand .wafy-mark {
+  width: 34px;
+  height: 28px;
+}
+
+.scene6-footer-brand strong {
+  display: block;
+  font: 900 italic 1.2rem/1 var(--display);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.scene6-footer-brand span {
+  display: block;
+  font-size: 0.78rem;
+  color: rgba(228, 221, 245, 0.84);
+  margin-top: 3px;
+}
+
+.scene6-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 14px;
+}
+
+.scene6-footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: rgba(247, 246, 251, 0.92);
+  text-decoration: none;
+  border-radius: 8px;
+  transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.scene6-footer-links a:hover,
+.scene6-footer-links a:focus-visible {
+  color: #ffe169;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.scene6-footer-meta {
+  grid-column: 1 / -1;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-size: 0.76rem;
+  color: rgba(228, 221, 245, 0.72);
+}
+
+@keyframes gloryRays {
+  0% { opacity: 0.55; transform: scale(0.98); }
+  100% { opacity: 0.88; transform: scale(1.04); }
+}
+
+@keyframes confettiDrift {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  100% { transform: translate3d(var(--dx, 14px), var(--dy, 22px), 0) rotate(var(--rot, 95deg)); }
+}
+
+/* --- Mobile Trophy Composition (360px - 767px) --- */
+@media (max-width: 767px) {
+  .scene6-victory-footer {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .scene6-glory {
+    min-height: auto;
+  }
+
+  .scene6-stage {
+    inset: 0;
+    transform-origin: 50% 36%;
+  }
+
+  .scene6-image {
+    object-position: 50% 34%;
+  }
+
+  .scene6-scrim {
+    background: linear-gradient(
+      180deg,
+      #150b3b 0%,
+      rgba(21, 11, 59, 0.42) 14%,
+      rgba(15, 8, 42, 0.05) 36%,
+      rgba(9, 4, 24, 0.62) 56%,
+      rgba(9, 4, 24, 0.94) 76%,
+      #090418 100%
+    );
+  }
+
+  .glory-confetti--extra {
+    display: none;
+  }
+
+  .scene6-content {
+    padding: 250px 16px 20px;
+  }
+
+  .scene6-footer-inner {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 18px 16px;
+  }
+
+  .scene6-footer-links {
+    justify-content: flex-start;
+    gap: 4px 10px;
+  }
+}
+
+.scene6-glory[data-active="false"] .scene6-gold-rays,
+.scene6-glory[data-active="false"] .glory-confetti {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene6-gold-rays,
+  .glory-confetti {
+    animation: none !important;
+  }
+
+  .scene6-stage,
+  .scene6-copy {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}

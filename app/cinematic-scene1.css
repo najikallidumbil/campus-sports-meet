@@ -1,0 +1,1005 @@
+/* ==========================================================================
+   WAFY SPORTS — Continuous Cinematic Journey: Scene 1 (Tunnel) -> Scene 2 (Stadium)
+   Strictly scoped to .cinematic-home so other routes remain untouched.
+   ========================================================================== */
+
+html:has(.cinematic-home),
+body:has(.cinematic-home) {
+  overflow-x: clip;
+}
+
+body:has(.cinematic-home) {
+  background-color: #f7f6fb;
+  background-image: none;
+  background-attachment: scroll;
+  color: #150b3b;
+}
+
+/* Integrate existing Masthead naturally over the dark stadium tunnel & arena */
+body:has(.cinematic-home) .app-header.masthead {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  max-width: none;
+  padding-inline: clamp(16px, 4vw, 48px);
+  z-index: 50;
+  background: rgba(9, 4, 24, 0.94);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 28px -12px rgba(5, 2, 18, 0.65);
+  color: #f7f6fb;
+}
+
+body:has(.cinematic-home) .app-header .brand {
+  color: #f7f6fb;
+}
+
+body:has(.cinematic-home) .desktop-nav-link {
+  color: rgba(247, 246, 251, 0.88);
+}
+
+body:has(.cinematic-home) .desktop-nav-link:hover,
+body:has(.cinematic-home) .desktop-nav-link.active {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+body:has(.cinematic-home) .nav-action-btn {
+  white-space: nowrap;
+  background: linear-gradient(135deg, #ff7a00 0%, #e60067 60%, #5d1df2 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 6px 18px -6px rgba(230, 0, 103, 0.45);
+}
+
+body:has(.cinematic-home) .mobile-menu-btn {
+  background: rgba(255, 255, 255, 0.14);
+  color: #f7f6fb;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+body:has(.cinematic-home) .mobile-menu-btn .bar {
+  background: #f7f6fb;
+}
+
+/* Keep main full-bleed on homepage with zero outer padding */
+main:has(> .cinematic-home) {
+  max-width: none;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+}
+
+.cinematic-home {
+  position: relative;
+  width: 100%;
+  background: #090418;
+  color: #f7f6fb;
+}
+
+.cinematic-home > :not(.cinematic-journey-12):not(.scene4-scoreboard):not(.scene5-results):not(.scene6-glory) {
+  max-width: 1180px;
+  margin-inline: auto;
+  padding-inline: 5vw;
+}
+
+/* ==========================================================================
+   UNIFIED CONTINUOUS JOURNEY: SCENE 1 -> SCENE 2
+   ========================================================================== */
+.cinematic-journey-12 {
+  position: relative;
+  width: 100%;
+  overflow-x: clip;
+  background: #090418;
+  color: #f7f6fb;
+  isolation: isolate;
+}
+
+/* Sticky 100svh camera viewport holding both aligned visual layers */
+.journey-backdrop {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100svh;
+  overflow: hidden;
+  z-index: 0;
+  perspective: 1200px;
+  background: #090418;
+}
+
+/* Background visual stage — full brightness, no heavy dark wash */
+.journey-layer {
+  position: absolute;
+  inset: -4%;
+  pointer-events: none;
+  transform-origin: 50% 52%;
+}
+
+.cinematic-journey-12[data-scrolling="true"] .journey-layer {
+  will-change: transform, opacity;
+}
+
+.journey-layer--tunnel {
+  z-index: 2;
+  opacity: 1;
+}
+
+.journey-layer--stadium {
+  z-index: 1;
+  opacity: 0;
+  transform: scale(0.95);
+}
+
+.tunnel-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tunnel-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 52%;
+  display: block;
+  user-select: none;
+}
+
+/* Localized text-backing scrim (preserves tunnel & stadium artwork brightness) */
+.tunnel-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(9, 4, 24, 0.42) 0%, rgba(9, 4, 24, 0.04) 24%, rgba(9, 4, 24, 0.06) 52%, rgba(9, 4, 24, 0.72) 86%, #090418 100%),
+    radial-gradient(62% 38% at 50% 68%, rgba(9, 4, 24, 0.56) 0%, rgba(9, 4, 24, 0) 100%);
+}
+
+/* Opening dark veil (0-1.5s sequence) */
+.tunnel-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 52%, rgba(12, 6, 32, 0.9) 0%, #070314 78%);
+  opacity: 0;
+}
+
+/* Atmospheric arch bloom during Scene 1 -> Scene 2 emergence */
+.journey-arch-bloom {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    ellipse 46% 42% at 50% 48%,
+    rgba(255, 224, 150, 0.45) 0%,
+    rgba(0, 174, 239, 0.22) 48%,
+    transparent 80%
+  );
+}
+
+/* Soft volumetric tunnel & stadium floodlight rays */
+.tunnel-light-rays {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+  mix-blend-mode: screen;
+}
+
+.tunnel-ray {
+  position: absolute;
+  top: -10%;
+  width: 32%;
+  height: 90%;
+  opacity: 0.18;
+  transform-origin: top center;
+}
+
+.tunnel-ray--left {
+  left: 16%;
+  background: radial-gradient(ellipse 50% 85% at 50% 0%, rgba(255, 198, 70, 0.34) 0%, rgba(255, 122, 0, 0.08) 55%, transparent 100%);
+  transform: skewX(18deg);
+  animation: rayPulseLeft 9s ease-in-out infinite alternate;
+}
+
+.tunnel-ray--right {
+  right: 16%;
+  background: radial-gradient(ellipse 50% 85% at 50% 0%, rgba(255, 198, 70, 0.34) 0%, rgba(255, 122, 0, 0.08) 55%, transparent 100%);
+  transform: skewX(-18deg);
+  animation: rayPulseRight 10.5s ease-in-out infinite alternate;
+}
+
+.tunnel-ray--arch {
+  left: 50%;
+  top: 20%;
+  width: 44%;
+  height: 52%;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at 50% 45%, rgba(130, 218, 255, 0.18) 0%, rgba(255, 184, 0, 0.08) 45%, transparent 75%);
+  opacity: 0.36;
+  animation: archGlow 7.5s ease-in-out infinite alternate;
+}
+
+/* Floating dust particles */
+.tunnel-dust {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.dust-mote {
+  position: absolute;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(255, 228, 168, 0.95) 0%, rgba(255, 122, 0, 0) 72%);
+  animation: dustFloat var(--dur, 12s) ease-in-out var(--delay, 0s) infinite alternate;
+}
+
+.dust-mote--far { opacity: 0.38; }
+.dust-mote--near { opacity: 0.62; }
+
+/* ==========================================================================
+   SCROLLABLE FOREGROUND FLOW (overlays sticky camera viewport)
+   ========================================================================== */
+.journey-foreground {
+  position: relative;
+  z-index: 6;
+  margin-top: -100svh;
+}
+
+/* --- Scene 1 Foreground --- */
+.scene1-foreground {
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  align-items: end;
+}
+
+.tunnel-content {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding: clamp(76px, 10vh, 110px) clamp(18px, 5vw, 48px) clamp(14px, 2.5vh, 24px);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: clamp(10px, 1.8vh, 18px);
+  will-change: transform, opacity;
+}
+
+.tunnel-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 10px;
+  border-radius: 999px;
+  background: rgba(11, 5, 32, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.tunnel-brand-lockup .wafy-mark {
+  width: 26px;
+  height: 22px;
+}
+
+.tunnel-brand-name {
+  font: 800 0.82rem/1 var(--display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ffe169;
+}
+
+.tunnel-edition {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: rgba(247, 246, 251, 0.92);
+  border-left: 1px solid rgba(255, 255, 255, 0.24);
+  padding-left: 10px;
+}
+
+.tunnel-title {
+  margin: 0;
+  font-family: var(--font-baseball), var(--display);
+  font-weight: 900;
+  font-size: clamp(3rem, 8.6vw, 6.5rem);
+  line-height: 0.86;
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow:
+    0 8px 28px rgba(5, 2, 18, 0.92),
+    0 2px 8px rgba(0, 0, 0, 0.85);
+}
+
+/* Crisp, high-contrast luminous gold for SPORTS 2K26 (no muddy dark gradient) */
+.tunnel-title em {
+  display: inline-block;
+  font-style: italic;
+  color: #ffe169;
+  text-shadow:
+    0 6px 24px rgba(5, 2, 18, 0.94),
+    0 2px 6px rgba(0, 0, 0, 0.88);
+  padding-inline: 4px;
+}
+
+.tunnel-subtitle {
+  margin: 0;
+  max-width: 56ch;
+  font-size: clamp(0.92rem, 1.3vw, 1.1rem);
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.94);
+  text-shadow: 0 2px 14px rgba(5, 2, 18, 0.95);
+}
+
+.tunnel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 16px;
+  margin-top: 2px;
+}
+
+.tunnel-cta-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 11px 22px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.94rem;
+  text-decoration: none;
+  background: linear-gradient(135deg, #ffd000 0%, #ff7a00 55%, #e60067 100%);
+  color: #150b3b;
+  box-shadow: 0 10px 26px -6px rgba(255, 122, 0, 0.55);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tunnel-cta-primary:hover,
+.tunnel-cta-primary:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px -6px rgba(255, 122, 0, 0.72);
+}
+
+.tunnel-secondary-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(9, 4, 24, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.tunnel-cta-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-weight: 650;
+  font-size: 0.88rem;
+  color: #f7f6fb;
+  text-decoration: none;
+  border-radius: 999px;
+  transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.tunnel-cta-link:hover,
+.tunnel-cta-link:focus-visible {
+  color: #ffe169;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.tunnel-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px clamp(16px, 3vw, 34px);
+  padding: 10px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(9, 4, 24, 0.52);
+  border-radius: 12px;
+  margin-top: 2px;
+}
+
+.tunnel-fact {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.tunnel-fact strong {
+  font-family: var(--display);
+  font-size: clamp(1.25rem, 2vw, 1.65rem);
+  font-weight: 800;
+  line-height: 1;
+  color: #ffe169;
+  font-variant-numeric: tabular-nums;
+}
+
+.tunnel-fact span {
+  font-size: 0.74rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(247, 246, 251, 0.9);
+}
+
+.tunnel-scroll-cue {
+  justify-self: center;
+  padding-bottom: clamp(14px, 2.4vh, 22px);
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  color: rgba(247, 246, 251, 0.88);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.tunnel-scroll-line {
+  width: 2px;
+  height: 24px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe169 0%, rgba(255, 225, 105, 0) 100%);
+  animation: scrollLinePulse 2.1s ease-in-out infinite;
+}
+
+/* --- Tunnel Exit Transition Zone (camera emerges into stadium) --- */
+.journey-walkout-space {
+  height: clamp(48px, 8svh, 96px);
+  pointer-events: none;
+}
+
+/* --- Scene 2 Foreground: Illuminated Stadium & Broadcast Tracker --- */
+.scene2-foreground {
+  position: relative;
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding: clamp(96px, 14svh, 150px) clamp(16px, 4vw, 48px) clamp(28px, 5vh, 48px);
+  display: grid;
+  gap: 18px;
+}
+
+.scene2-arena-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 4px 0 8px;
+}
+
+.scene2-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 800 0.72rem/1 var(--display);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #ffe169;
+  margin-bottom: 6px;
+}
+
+.scene2-title {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(1.75rem, 3.8vw, 3rem);
+  line-height: 0.96;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.scene2-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  color: rgba(247, 246, 251, 0.94);
+  text-shadow: 0 2px 12px rgba(5, 2, 18, 0.92);
+}
+
+.scene2-arena-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.scene2-arena-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.86rem;
+  text-decoration: none;
+  color: #ffffff;
+  background: rgba(9, 4, 24, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.scene2-arena-link:hover,
+.scene2-arena-link:focus-visible {
+  background: rgba(255, 225, 105, 0.18);
+  border-color: rgba(255, 225, 105, 0.6);
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   BROADCAST STYLING FOR EXISTING HomepageSchedule INSIDE SCENE 2
+   ========================================================================== */
+.scene2-schedule-broadcast .homepage-schedule-container {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  display: grid;
+  gap: 14px;
+}
+
+.scene2-schedule-broadcast .live-now-section,
+.scene2-schedule-broadcast .upcoming-programmes-pane,
+.scene2-schedule-broadcast .deadlines-pane {
+  background: rgba(11, 6, 30, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: clamp(14px, 2vw, 20px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 14px 32px -16px rgba(5, 2, 18, 0.6);
+  color: #f7f6fb;
+}
+
+.scene2-schedule-broadcast .live-now-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.scene2-schedule-broadcast .live-badge-wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+  font: 800 0.72rem/1 var(--display);
+  letter-spacing: 0.12em;
+}
+
+.scene2-schedule-broadcast .live-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 10px #34d399;
+}
+
+.scene2-schedule-broadcast .live-section-title,
+.scene2-schedule-broadcast .pane-header h4 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.scene2-schedule-broadcast .live-view-all-link {
+  margin-left: auto;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #ffe169;
+  text-decoration: none;
+}
+
+.scene2-schedule-broadcast .live-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.scene2-schedule-broadcast .live-programme-card,
+.scene2-schedule-broadcast .upcoming-card,
+.scene2-schedule-broadcast .deadline-card {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 14px;
+  color: #f7f6fb;
+}
+
+.scene2-schedule-broadcast .live-card-top,
+.scene2-schedule-broadcast .live-card-meta,
+.scene2-schedule-broadcast .live-event-categories {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.scene2-schedule-broadcast .live-card-top {
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #6ee7b7;
+}
+
+.scene2-schedule-broadcast .live-type-label {
+  color: rgba(228, 221, 245, 0.78);
+}
+
+.scene2-schedule-broadcast .live-card-title,
+.scene2-schedule-broadcast .upcoming-title,
+.scene2-schedule-broadcast .deadline-title {
+  margin: 8px 0 4px;
+  font-size: 1.05rem;
+  font-weight: 750;
+  color: #ffffff;
+}
+
+.scene2-schedule-broadcast .live-card-meta,
+.scene2-schedule-broadcast .upcoming-sub,
+.scene2-schedule-broadcast .deadline-date-time {
+  font-size: 0.82rem;
+  color: rgba(228, 221, 245, 0.84);
+}
+
+.scene2-schedule-broadcast .category-pill,
+.scene2-schedule-broadcast .meta-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(93, 29, 242, 0.35);
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  color: #ede9fe;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.scene2-schedule-broadcast .live-card-footer {
+  margin-top: 10px;
+}
+
+.scene2-schedule-broadcast .live-action-link {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #ffe169;
+  text-decoration: none;
+}
+
+.scene2-schedule-broadcast .schedule-upcoming-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.scene2-schedule-broadcast .upcoming-programmes-pane.full-width,
+.scene2-schedule-broadcast .deadlines-pane.full-width {
+  grid-column: 1 / -1;
+}
+
+.scene2-schedule-broadcast .pane-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.scene2-schedule-broadcast .pane-tag {
+  font: 800 0.7rem/1 var(--display);
+  letter-spacing: 0.14em;
+  color: #7dd3fc;
+}
+
+.scene2-schedule-broadcast .deadline-tag {
+  color: #ffb800;
+}
+
+.scene2-schedule-broadcast .upcoming-cards-list,
+.scene2-schedule-broadcast .deadlines-list {
+  display: grid;
+  gap: 10px;
+}
+
+.scene2-schedule-broadcast .upcoming-card,
+.scene2-schedule-broadcast .deadline-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.scene2-schedule-broadcast .upcoming-date,
+.scene2-schedule-broadcast .deadline-status-pill {
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffe169;
+}
+
+.scene2-schedule-broadcast .countdown-box {
+  display: grid;
+  justify-items: end;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(9, 4, 24, 0.7);
+  border: 1px solid rgba(255, 225, 105, 0.35);
+  min-width: 98px;
+}
+
+.scene2-schedule-broadcast .countdown-label {
+  font-size: 0.64rem;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  color: rgba(247, 246, 251, 0.74);
+}
+
+.scene2-schedule-broadcast .countdown-text {
+  font-family: var(--display);
+  font-size: 1rem;
+  font-weight: 800;
+  color: #ffe169;
+}
+
+.scene2-schedule-broadcast .tba-badge,
+.scene2-schedule-broadcast .closed-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #f7f6fb;
+}
+
+/* Smooth dark-stadium-to-stone exit into remaining homepage sections (no white glow bar) */
+.journey-exit-fade {
+  width: 100%;
+  height: clamp(28px, 4vw, 48px);
+  background: linear-gradient(
+    180deg,
+    #090418 0%,
+    #150b3b 40%,
+    rgba(21, 11, 59, 0.32) 78%,
+    #f7f6fb 100%
+  );
+  margin-bottom: clamp(12px, 2vw, 24px);
+}
+
+/* Explicit light surface & ink for below-the-fold sections */
+.cinematic-home > .home-coverage {
+  position: relative;
+  z-index: 1;
+  color: #150b3b;
+}
+
+/* --- Keyframes --- */
+@keyframes rayPulseLeft {
+  0% { opacity: 0.14; transform: skewX(18deg) scaleY(0.96); }
+  100% { opacity: 0.24; transform: skewX(20deg) scaleY(1.04); }
+}
+
+@keyframes rayPulseRight {
+  0% { opacity: 0.14; transform: skewX(-18deg) scaleY(0.96); }
+  100% { opacity: 0.24; transform: skewX(-20deg) scaleY(1.04); }
+}
+
+@keyframes archGlow {
+  0% { opacity: 0.26; transform: translateX(-50%) scale(0.96); }
+  100% { opacity: 0.42; transform: translateX(-50%) scale(1.05); }
+}
+
+@keyframes dustFloat {
+  0% { transform: translate3d(0, 0, 0) scale(0.85); }
+  100% { transform: translate3d(var(--dx, 14px), var(--dy, -24px), 0) scale(1.15); }
+}
+
+@keyframes scrollLinePulse {
+  0%, 100% { opacity: 0.35; transform: scaleY(0.85); transform-origin: top; }
+  50% { opacity: 1; transform: scaleY(1); transform-origin: top; }
+}
+
+/* --- Mobile & Tablet Composition (360px - 767px) --- */
+@media (max-width: 767px) {
+  /* Avoid expensive backdrop-filter & ambient ray loops on mobile CPUs */
+  body:has(.cinematic-home) .app-header.masthead,
+  .tunnel-brand-lockup,
+  .scene2-schedule-broadcast .live-now-section,
+  .scene2-schedule-broadcast .upcoming-programmes-pane,
+  .scene2-schedule-broadcast .deadlines-pane {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .tunnel-scrim {
+    background:
+      linear-gradient(180deg, rgba(9, 4, 24, 0.36) 0%, rgba(9, 4, 24, 0.02) 26%, rgba(9, 4, 24, 0.12) 48%, rgba(9, 4, 24, 0.78) 80%, #090418 100%);
+  }
+
+  .tunnel-ray {
+    display: none;
+  }
+
+  .dust-mote--near,
+  .dust-mote:nth-child(n+6) {
+    display: none;
+  }
+
+  .tunnel-content {
+    padding: 210px 16px 12px;
+    gap: 10px;
+  }
+
+  .tunnel-brand-lockup {
+    gap: 8px;
+    padding: 5px 12px 5px 9px;
+  }
+
+  .tunnel-edition {
+    font-size: 0.7rem;
+  }
+
+  .tunnel-title {
+    font-size: clamp(2.4rem, 11.5vw, 3.4rem);
+    line-height: 0.88;
+  }
+
+  .tunnel-subtitle {
+    font-size: 0.86rem;
+    line-height: 1.42;
+    max-width: 34ch;
+  }
+
+  .tunnel-actions {
+    width: 100%;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .tunnel-cta-primary {
+    min-height: 44px;
+    padding: 10px 22px;
+    font-size: 0.9rem;
+  }
+
+  .tunnel-secondary-links {
+    width: 100%;
+    justify-content: space-around;
+    gap: 2px;
+    padding: 0 6px;
+  }
+
+  .tunnel-cta-link {
+    font-size: 0.8rem;
+    padding: 8px 8px;
+  }
+
+  .tunnel-facts {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 12px;
+    padding: 8px 12px;
+  }
+
+  .tunnel-fact {
+    justify-content: center;
+  }
+
+  .journey-walkout-space {
+    height: 6svh;
+  }
+
+  .scene2-foreground {
+    padding: 110px 14px 24px;
+    gap: 12px;
+  }
+
+  .scene2-schedule-broadcast .schedule-upcoming-row {
+    grid-template-columns: 1fr;
+  }
+
+  .scene2-schedule-broadcast .upcoming-card,
+  .scene2-schedule-broadcast .deadline-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .scene2-schedule-broadcast .countdown-box {
+    justify-items: start;
+  }
+}
+
+/* Pure CSS GPU-only opening reveal (zero JS blocking on initial paint) */
+@media (prefers-reduced-motion: no-preference) {
+  .cinematic-journey-12[data-intro="play"] .tunnel-brand-lockup {
+    animation: heroFadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+  }
+
+  .cinematic-journey-12[data-intro="play"] .tunnel-title {
+    animation: heroFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+  }
+
+  .cinematic-journey-12[data-intro="play"] .tunnel-support-wrap {
+    animation: heroFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+  }
+}
+
+@keyframes heroFadeUp {
+  from {
+    opacity: 0.01;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Pause off-screen ambient CSS loops when journey is outside viewport */
+.cinematic-journey-12[data-active="false"] .tunnel-ray,
+.cinematic-journey-12[data-active="false"] .dust-mote,
+.cinematic-journey-12[data-active="false"] .tunnel-scroll-line {
+  animation-play-state: paused;
+}
+
+/* --- Reduced Motion Support --- */
+@media (prefers-reduced-motion: reduce) {
+  .tunnel-ray,
+  .dust-mote,
+  .tunnel-scroll-line {
+    animation: none !important;
+  }
+
+  .tunnel-veil {
+    display: none !important;
+  }
+
+  .journey-layer--stadium {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .journey-layer--tunnel {
+    opacity: 0.35 !important;
+    transform: none !important;
+  }
+
+  .tunnel-content {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}

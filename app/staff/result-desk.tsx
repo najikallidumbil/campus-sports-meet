@@ -37,7 +37,7 @@ function Editor({event,data,submit}:{event:SportEvent;data:Dashboard;submit:Subm
  <p className="status-chip">{event.status}{event.pending_edit?' · Draft correction':''}</p>
  {event.published_at&&<p>Published {new Date(event.published_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>}
  {event.updated_at&&<p>Last updated {new Date(event.updated_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>}
- <details><summary>Registered participants ({eligible.length})</summary>{eligible.map(r=><div key={r.id}><strong>{teamName(r)}</strong>{roster(r).map(s=><span className="group-member" key={s.id}><StudentPhoto student={s}/>{s.name}</span>)}</div>)}</details>
+ <details><summary>Registered participants ({eligible.length})</summary>{eligible.map(r=><div key={r.id}><strong>{teamName(r)}</strong>{roster(r).map(s=><span className="group-member" key={s.id}><StudentPhoto student={s}/>{s.name}{s.chest_number?` (#${s.chest_number})`:''}</span>)}</div>)}</details>
  <input type="hidden" name="event_id" value={event.id}/><input type="hidden" name="version" value={event.result_version}/>
  {['first','second','third'].map((key,i)=><label key={key}>Place {i+1} · {points[i]} pts
  <input type="hidden" name={key} value={picks[i]}/><select disabled={!editing} value={picks[i]} onChange={e=>setPicks(picks.map((v,j)=>i===j?e.target.value:v))}><option value="">Unassigned</option>

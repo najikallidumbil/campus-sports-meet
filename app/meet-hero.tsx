@@ -9,13 +9,13 @@ export default function MeetHero() {
     <section className="programme-cover hero-3d-stage">
       <div className="cover-copy">
         <div className="cover-badge">
-          <span className="cover-badge-pill">WAFY SPORTS</span>
+          <span className="cover-badge-pill">CAMPUS SPORTS MEET</span>
           {edition && <span className="cover-badge-edition">{edition}</span>}
         </div>
 
         <h1 className="hero-title">
           CAMPUS<br />
-          <em>SPORTS 2K26</em>
+          <em>SPORTS MEET</em>
         </h1>
 
         <p className="hero-subtitle">

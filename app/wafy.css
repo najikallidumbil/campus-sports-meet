@@ -2882,3 +2882,111 @@ body {color:var(--forest);background:var(--stone);font-family:Inter,"Segoe UI",A
     flex: none;
   }
 }
+
+/* ============================================================================
+   OFFICIAL CAMPUS SPORTS MEET LOGOS (Full & Icon-Only)
+   ============================================================================ */
+.header-full-logo {
+  display: block;
+  width: auto;
+  height: 44px;
+  max-width: 190px;
+  object-fit: contain;
+}
+
+.brand-icon-logo,
+.drawer-icon-logo,
+.sidebar-icon-logo {
+  display: block;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  flex: none;
+}
+
+.sidebar-icon-logo {
+  width: 26px;
+  height: 26px;
+  background: #ffffff;
+  border-radius: 6px;
+  padding: 3px;
+}
+
+.hero-logo-stage {
+  width: 100%;
+  height: 100%;
+  min-height: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(20px, 3vw, 40px);
+  background: linear-gradient(145deg, #ffffff 0%, #f7f6fb 100%);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 18px 42px -18px rgba(21, 11, 59, 0.16);
+}
+
+.hero-official-logo {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  object-fit: contain;
+}
+
+.login-logo-card {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  padding: 12px 18px;
+  border-radius: 12px;
+  margin-bottom: 18px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.login-full-logo {
+  display: block;
+  width: auto;
+  height: 58px;
+  max-width: 220px;
+  object-fit: contain;
+}
+
+.footer-logo-badge {
+  display: inline-flex;
+  align-items: center;
+  background: #ffffff;
+  padding: 8px 14px;
+  border-radius: 10px;
+  text-decoration: none;
+  flex: none;
+}
+
+.footer-full-logo {
+  display: block;
+  width: auto;
+  height: 44px;
+  max-width: 180px;
+  object-fit: contain;
+}
+
+@media (max-width: 768px) {
+  .header-full-logo {
+    height: 36px;
+    max-width: 155px;
+  }
+  .hero-logo-stage {
+    min-height: 180px;
+    padding: 18px;
+  }
+  .hero-official-logo {
+    max-width: 240px;
+  }
+  .login-full-logo {
+    height: 48px;
+  }
+  .footer-full-logo {
+    height: 38px;
+  }
+}

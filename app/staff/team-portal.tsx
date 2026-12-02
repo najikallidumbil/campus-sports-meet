@@ -59,12 +59,13 @@ export default async function TeamPortal({section='',q={}}:{section?:string;q?:P
  const board=await scoreboard()
  return <Results view={section==='results'?'results':'standings'} board={section==='leaderboard'?{...board,results:[]}:board} managerTeam={section==='results'?team:undefined}/>
  }
- const name=q.q?.trim().replace(/[%*_\\]/g,'').slice(0,80)??''
+ const name=q.q?.trim().replace(/[%*_\\,()]/g,'').slice(0,80)??''
  if(section==='students'){
  const page=pageNumber(q.page)
- const students=await db<Student[]>('students?'+scope+'&order=name,id&offset='+((page-1)*20)+'&limit=21'+(name?'&name=ilike.'+encodeURIComponent('%'+name+'%'):''))
+ const filter=name?`&or=(name.ilike.${encodeURIComponent('%'+name+'%')},chest_number.ilike.${encodeURIComponent('%'+name+'%')})`:''
+ const students=await db<Student[]>('students?'+scope+'&order=name,id&offset='+((page-1)*20)+'&limit=21'+filter)
  const participation=await loadParticipation(db,students.map(s=>s.id))
- return <><h2>Students</h2><form className="admin-filters"><label>Search students<input type="search" name="q" defaultValue={q.q}/></label><button>Search</button></form>{students.slice(0,20).map(s=><div className="row" key={s.id}><strong><StudentPhoto student={s}/>{s.name}</strong>{participation&&<details><summary>Participation details</summary><ParticipationSummary id={s.id} data={participation} names/></details>}</div>)}{!students.length&&<p>No matching students.</p>}<div className="module-nav">{page>1&&<Link href={'?page='+(page-1)+'&q='+encodeURIComponent(name)}>Previous</Link>}{students.length>20&&<Link href={'?page='+(page+1)+'&q='+encodeURIComponent(name)}>Next</Link>}</div></>
+ return <><h2>Students</h2><form className="admin-filters"><label>Search students<input type="search" name="q" placeholder="Name or chest #" defaultValue={q.q}/></label><button>Search</button></form>{students.slice(0,20).map(s=><div className="row" key={s.id}><strong><StudentPhoto student={s}/>{s.name}{s.chest_number&&<small style={{marginLeft:8}}>#{s.chest_number}</small>}</strong>{participation&&<details><summary>Participation details</summary><ParticipationSummary id={s.id} data={participation} names/></details>}</div>)}{!students.length&&<p>No matching students.</p>}<div className="module-nav">{page>1&&<Link href={'?page='+(page-1)+'&q='+encodeURIComponent(name)}>Previous</Link>}{students.length>20&&<Link href={'?page='+(page+1)+'&q='+encodeURIComponent(name)}>Next</Link>}</div></>
  }
  const selected=uuid(q.event)?q.event:undefined
  const [events,entries,members,controls]=await Promise.all([

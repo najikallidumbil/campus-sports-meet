@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { IconLogo } from '../wafy-brand'
 import Link from 'next/link'
 
 interface TeamNavProps {
@@ -65,7 +66,10 @@ export default function TeamNav({ items, section }: TeamNavProps) {
       <aside className="manager-side desktop-only" aria-label="Team Manager Sidebar">
         <div className="desktop-menu">
           <div className="sidebar-brand-strip">
-            <span className="sidebar-role-badge">Team Manager</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+              <IconLogo className="sidebar-icon-logo" alt="" />
+              <span className="sidebar-role-badge">Team Manager</span>
+            </div>
             <strong className="sidebar-brand-title">Management</strong>
           </div>
           <nav aria-label="Desktop team navigation" className="sidebar-nav">

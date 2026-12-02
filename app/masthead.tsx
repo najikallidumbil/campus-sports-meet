@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
-import { BrandMark } from './wafy-brand'
+import { FullLogo, IconLogo } from './wafy-brand'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
@@ -49,9 +49,8 @@ export default function Masthead() {
   return (
     <>
       <header className="masthead app-header">
-        <Link className="brand" href="/" aria-label="Wafy Sports Home">
-          <BrandMark />
-          <span>Wafy Sports</span>
+        <Link className="brand" href="/" aria-label="Campus Sports Meet Home">
+          <FullLogo className="header-full-logo" priority />
         </Link>
 
         {/* Desktop inline nav */}
@@ -116,10 +115,10 @@ export default function Masthead() {
           >
             <div className="drawer-header">
               <Link className="drawer-brand" href="/" onClick={() => setDrawerOpen(false)}>
-                <BrandMark />
+                <IconLogo className="drawer-icon-logo" alt="" />
                 <div className="drawer-brand-text">
-                  <span>Wafy Sports</span>
-                  <small className="meet-year-tag">Campus Meet 2026</small>
+                  <span>Campus Sports Meet</span>
+                  <small className="meet-year-tag">Official Portal 2026</small>
                 </div>
               </Link>
               <button

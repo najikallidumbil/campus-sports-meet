@@ -1,0 +1,432 @@
+/* ==========================================================================
+   WAFY SPORTS — Scene 3: Immersive Sports World (Football, Volleyball, Badminton, Swimming, Athletics)
+   Strictly scoped to .cinematic-home so other routes remain untouched.
+   ========================================================================== */
+
+/* Layer 3 inside the shared sticky .journey-backdrop */
+.journey-layer--sportsworld {
+  z-index: 0;
+  opacity: 0;
+  transform: scale(0.95);
+}
+
+/* Water reflection & sunlit atmosphere overlay (active during Scene 3) */
+.scene3-atmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity;
+}
+
+.scene3-sun-flare {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(52% 40% at 52% 28%, rgba(255, 206, 112, 0.22) 0%, rgba(255, 122, 0, 0.08) 46%, transparent 78%),
+    radial-gradient(40% 34% at 82% 84%, rgba(0, 174, 239, 0.24) 0%, transparent 72%);
+}
+
+/* Lightweight animated water shimmer over the bottom-right pool zone */
+.scene3-water-shimmer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: min(56%, 640px);
+  height: 30%;
+  background: repeating-linear-gradient(
+    -8deg,
+    rgba(255, 255, 255, 0) 0 14px,
+    rgba(165, 238, 255, 0.14) 14px 17px,
+    rgba(255, 255, 255, 0) 17px 34px
+  );
+  mask-image: radial-gradient(ellipse 80% 75% at 72% 72%, #000 18%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 75% at 72% 72%, #000 18%, transparent 78%);
+  animation: waterRipple 6.5s ease-in-out infinite alternate;
+}
+
+/* Transition breathing space between Scene 2 (Stadium) and Scene 3 (Sports World) */
+.journey-scene3-bridge {
+  height: clamp(48px, 8svh, 96px);
+  pointer-events: none;
+}
+
+/* --- Scene 3 Foreground --- */
+.scene3-foreground {
+  position: relative;
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding: clamp(90px, 14svh, 150px) clamp(16px, 4vw, 48px) clamp(32px, 5vh, 54px);
+  display: grid;
+  gap: clamp(20px, 3.2vw, 34px);
+}
+
+.scene3-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 4px 0 8px;
+}
+
+.scene3-eyebrow {
+  display: inline-block;
+  font: 800 0.72rem/1 var(--display);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #ffe169;
+  margin-bottom: 6px;
+}
+
+.scene3-title {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(1.85rem, 4vw, 3.2rem);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.scene3-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  color: rgba(247, 246, 251, 0.94);
+  text-shadow: 0 2px 12px rgba(5, 2, 18, 0.92);
+  max-width: 52ch;
+}
+
+.scene3-block-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.scene3-block-heading h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 850;
+  font-size: clamp(1.3rem, 2.5vw, 1.85rem);
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 2px 12px rgba(5, 2, 18, 0.85);
+}
+
+.scene3-block-heading a {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #ffe169;
+  text-decoration: none;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(11, 6, 30, 0.72);
+  border: 1px solid rgba(255, 225, 105, 0.32);
+  white-space: nowrap;
+}
+
+/* --- Sports Disciplines (Category A, B, C Interactive Portals) --- */
+.scene3-disciplines-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.scene3-discipline-portal {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgba(11, 6, 30, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #ffffff;
+  text-decoration: none;
+  overflow: hidden;
+  transition: transform 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
+}
+
+.scene3-discipline-portal::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, #ffd000, #ff7a00, #e60067, #5d1df2);
+  opacity: 0.85;
+}
+
+.scene3-discipline-portal:hover,
+.scene3-discipline-portal:focus-visible {
+  transform: translateY(-3px);
+  background: rgba(18, 10, 48, 0.86);
+  border-color: rgba(255, 225, 105, 0.55);
+}
+
+.scene3-portal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.scene3-portal-letter {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 2.2rem;
+  line-height: 1;
+  color: #ffe169;
+}
+
+.scene3-portal-arrow {
+  font-size: 1rem;
+  font-weight: 700;
+  color: rgba(255, 225, 105, 0.85);
+}
+
+.scene3-portal-name {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.scene3-portal-meta {
+  font-size: 0.84rem;
+  color: rgba(228, 221, 245, 0.86);
+}
+
+/* --- Meet the Teams (<Clubs />) & Match Centre (<MatchHighlight />) --- */
+.scene3-split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.scene3-clubs .club-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.scene3-clubs .club-grid > a {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(11, 6, 30, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top: 4px solid var(--teal);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #ffffff;
+  text-decoration: none;
+  overflow: hidden;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.scene3-clubs .club-grid > a::after {
+  display: none;
+}
+
+.scene3-clubs .club-grid > a:hover,
+.scene3-clubs .club-grid > a:focus-visible {
+  transform: translateY(-2px);
+  background: rgba(20, 11, 52, 0.88);
+}
+
+.scene3-clubs .club-grid .athlete-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: #e4ddf5;
+  color: #150b3b;
+}
+
+.scene3-clubs .club-grid .athlete-avatar span {
+  color: #150b3b;
+  font-weight: 800;
+}
+
+.scene3-clubs .club-grid h3 {
+  margin: 2px 0 0;
+  font-family: var(--display);
+  font-size: 1.35rem;
+  font-weight: 850;
+  line-height: 1.05;
+  color: #ffffff;
+}
+
+.scene3-clubs .club-grid > a > span {
+  font-size: 0.8rem;
+  color: #ffe169;
+  font-weight: 650;
+}
+
+/* Match Centre inside Scene 3 */
+.scene3-match-box {
+  background: rgba(11, 6, 30, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top: 4px solid #ff7a00;
+  border-radius: 14px;
+  padding: 16px 18px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #ffffff;
+  display: grid;
+  gap: 12px;
+}
+
+.scene3-match-box .match-strip {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 14px;
+  color: #ffffff;
+}
+
+.scene3-match-box .match-strip small {
+  color: #7dd3fc;
+}
+
+.scene3-match-box .match-strip h3 {
+  margin: 6px 0;
+  font-size: 1.45rem;
+  color: #ffffff;
+}
+
+.scene3-match-box .match-strip > span {
+  color: rgba(228, 221, 245, 0.85);
+}
+
+.scene3-match-box .fixture-opening {
+  padding: 6px 0;
+}
+
+.scene3-match-box .fixture-opening h3 {
+  color: #ffffff;
+  font-size: 1.35rem;
+}
+
+.scene3-match-box .fixture-opening p {
+  color: rgba(228, 221, 245, 0.85);
+  font-size: 0.88rem;
+}
+
+.scene3-match-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #ffe169;
+  text-decoration: none;
+}
+
+/* Allow LatestResults to span full width below Scene 3 now that Match Centre lives in Scene 3 */
+.cinematic-home .programme-news {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@keyframes waterRipple {
+  0% { transform: translate3d(0, 0, 0) scaleY(0.96); opacity: 0.55; }
+  100% { transform: translate3d(-12px, 4px, 0) scaleY(1.06); opacity: 0.9; }
+}
+
+/* --- Responsive Tablet & Mobile Composition --- */
+@media (max-width: 960px) {
+  .scene3-split-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .scene3-discipline-portal,
+  .scene3-clubs .club-grid > a,
+  .scene3-match-box {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: rgba(11, 6, 30, 0.78);
+  }
+
+  /* Preserve full-width panoramic Sports World on mobile via gentle horizontal pan */
+  .journey-layer--sportsworld .tunnel-image {
+    width: 142%;
+    max-width: none;
+    object-position: 50% 48%;
+  }
+
+  .scene3-water-shimmer {
+    width: 85%;
+    height: 22%;
+  }
+
+  .journey-scene3-bridge {
+    height: 6svh;
+  }
+
+  .scene3-foreground {
+    padding: 120px 14px 28px;
+    gap: 16px;
+  }
+
+  .scene3-disciplines-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .scene3-clubs .club-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .scene3-clubs .club-grid > a {
+    display: grid;
+    grid-template-columns: 48px 1fr;
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 2px 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    border-inline-start: 4px solid var(--teal);
+  }
+
+  .scene3-clubs .club-grid .athlete-avatar {
+    grid-row: span 2;
+  }
+}
+
+.cinematic-journey-12[data-active="false"] .scene3-water-shimmer {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene3-water-shimmer {
+    animation: none !important;
+  }
+
+  .journey-layer--sportsworld {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .journey-layer--sportsworld .tunnel-image {
+    width: 100% !important;
+    object-fit: cover !important;
+  }
+
+  .scene3-atmosphere {
+    opacity: 0.7 !important;
+  }
+}

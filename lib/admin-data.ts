@@ -7,9 +7,10 @@ export const uuid=(s?:string)=>!!s&&/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/
 export function pageNumber(s?:string){return Math.min(100000,Math.max(1,Math.floor(Number(s)||1)))}
 export async function rosterPage(q:Params){
  const {db}=await requireAdmin(),page=pageNumber(q.page)
- const name=q.q?.trim().replace(/[%*_\\]/g,'').slice(0,80)
+ const name=q.q?.trim().replace(/[%*_\\,()]/g,'').slice(0,80)
  const team=/^[123]$/.test(q.team??'')?'&team_id=eq.'+q.team:''
- const [teams,students]=await Promise.all([db<Team[]>('teams?order=id'),db<Student[]>('students?order=name,id&limit=21&offset='+((page-1)*20)+team+(name?'&name=ilike.'+encodeURIComponent('%'+name+'%'):''))])
+ const filter=name?`&or=(name.ilike.${encodeURIComponent('%'+name+'%')},chest_number.ilike.${encodeURIComponent('%'+name+'%')})`:''
+ const [teams,students]=await Promise.all([db<Team[]>('teams?order=id'),db<Student[]>('students?order=name,id&limit=21&offset='+((page-1)*20)+team+filter)])
  return {teams,students:students.slice(0,20),next:students.length>20,page}
 }
 export async function moduleData(section:string,q:Params){
@@ -54,7 +55,7 @@ export async function moduleData(section:string,q:Params){
      ids?db<{student_id:string}[]>('public_photo_permissions?select=student_id&student_id=in.('+ids+')'):[],
      db<Dashboard['awards']>('awards?select=entry_id,points,place&entry_id=in.('+d.entries.map(e=>e.id).join(',')+')')
    ])
-   d.students=students.map(({id,name,team_id,photo_url,profile_photo_url,image_link})=>({id,name,team_id,photo_url:photo_url||profile_photo_url||image_link}))
+   d.students=students.map(({id,name,team_id,chest_number,photo_url,profile_photo_url,image_link})=>({id,name,team_id,chest_number,photo_url:photo_url||profile_photo_url||image_link}))
    d.permissions=permissions.map(p=>p.student_id);d.awards=awards
  }
  if(d.schemaPending&&needs('events','registrations')){
