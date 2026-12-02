@@ -40,7 +40,8 @@ const LIFECYCLE_LABELS: Record<RegistrationStatus, string> = {
   registration_open: 'Registration Open',
   registration_closed: 'Registration Closed',
   replacement_open: 'Replacement Open',
-  replacement_closed: 'Replacement Closed'
+  replacement_closed: 'Replacement Closed',
+  event_completed: 'Event Completed'
 }
 
 export function getEffectiveRegistrationStatus(
@@ -53,10 +54,15 @@ export function getEffectiveRegistrationStatus(
   const eventControl = data.controls.find(c => c.scope === 'event' && c.target === event.id)
 
   const individualStoredOpen = eventControl ? eventControl.registration_open : (event.registration_open ?? false)
+  const rawStatus = eventControl?.registration_status ?? event.registration_status
   const lifecycleStatus: RegistrationStatus =
-    eventControl?.registration_status ??
-    event.registration_status ??
-    (individualStoredOpen ? 'registration_open' : 'registration_closed')
+    individualStoredOpen
+      ? rawStatus === 'replacement_open'
+        ? 'replacement_open'
+        : 'registration_open'
+      : rawStatus && rawStatus !== 'registration_open' && rawStatus !== 'replacement_open'
+      ? rawStatus
+      : 'registration_closed'
   const lifecycleLabel = LIFECYCLE_LABELS[lifecycleStatus]
 
   const categoryStoredOpen = catControl ? catControl.registration_open : true
@@ -92,7 +98,9 @@ export function getEffectiveRegistrationStatus(
   // If individually closed (stored switch off)
   if (!individualStoredOpen) {
     const closedMsg =
-      lifecycleStatus === 'coming_soon'
+      lifecycleStatus === 'event_completed'
+        ? 'This event has been marked as completed. Further registrations and replacements are disabled.'
+        : lifecycleStatus === 'coming_soon'
         ? 'Registration is coming soon for this event.'
         : lifecycleStatus === 'replacement_closed'
         ? 'Replacement window is closed for this event.'

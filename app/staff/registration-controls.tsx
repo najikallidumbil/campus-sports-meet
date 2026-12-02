@@ -11,6 +11,7 @@ import { teamRegistration } from './registration'
 type Submit = (e: FormEvent<HTMLFormElement>, action: string) => void
 
 function nextClosedStatus(prev?: RegistrationStatus | null): RegistrationStatus {
+  if (prev === 'event_completed') return 'event_completed'
   if (prev === 'coming_soon') return 'coming_soon'
   if (prev === 'replacement_open' || prev === 'replacement_closed') return 'replacement_closed'
   return 'registration_closed'
@@ -163,7 +164,8 @@ export default function RegistrationControls({
         registration_open: 'Registration Open',
         registration_closed: 'Registration Closed',
         replacement_open: 'Replacement Open',
-        replacement_closed: 'Replacement Closed'
+        replacement_closed: 'Replacement Closed',
+        event_completed: 'Event Completed'
       }
 
       flash(
@@ -373,7 +375,7 @@ export default function RegistrationControls({
       if (statusFilter === 'closed' && control.registration_open) return false
       if (statusFilter === 'blocked' && (eff.isOpen || eff.statusText !== 'Blocked')) return false
       if (
-        ['coming_soon', 'registration_open', 'registration_closed', 'replacement_open', 'replacement_closed'].includes(statusFilter) &&
+        ['coming_soon', 'registration_open', 'registration_closed', 'replacement_open', 'replacement_closed', 'event_completed'].includes(statusFilter) &&
         eff.lifecycleStatus !== statusFilter
       ) {
         return false
@@ -710,6 +712,7 @@ export default function RegistrationControls({
               <option value="registration_closed">Registration Closed</option>
               <option value="replacement_open">Replacement Open</option>
               <option value="replacement_closed">Replacement Closed</option>
+              <option value="event_completed">Event Completed</option>
               <option value="open">All Open ({totalOpenEvents})</option>
               <option value="closed">All Closed ({totalClosedStored})</option>
               {totalBlocked > 0 && <option value="blocked">Blocked by Master/Category ({totalBlocked})</option>}
@@ -922,7 +925,9 @@ export default function RegistrationControls({
                           </span>
                         ) : (
                           <span className="badge-eff-closed">
-                            {eff.lifecycleStatus === 'coming_soon'
+                            {eff.lifecycleStatus === 'event_completed'
+                              ? '✓ Event Completed'
+                              : eff.lifecycleStatus === 'coming_soon'
                               ? '◷ Coming Soon'
                               : eff.lifecycleStatus === 'replacement_closed'
                               ? '🔒 Replacement Closed'
@@ -980,6 +985,29 @@ export default function RegistrationControls({
                               onClick={() => updateSingleControl('event', event.id, false, { registration_status: 'replacement_closed' })}
                             >
                               {isEventPending ? '...' : 'Close Replacement'}
+                            </button>
+                          )}
+                          {eff.lifecycleStatus === 'event_completed' ? (
+                            <button
+                              type="button"
+                              disabled={isEventPending}
+                              className="btn-outline-sm"
+                              onClick={() => updateSingleControl('event', event.id, false, { registration_status: 'registration_closed' })}
+                            >
+                              {isEventPending ? '...' : 'Undo Completion'}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={isEventPending}
+                              className="btn-outline-sm"
+                              onClick={() => {
+                                if (confirm(`Mark "${event.name}" as completed? Registrations and replacements will be disabled.`)) {
+                                  updateSingleControl('event', event.id, false, { registration_status: 'event_completed' })
+                                }
+                              }}
+                            >
+                              Mark Completed
                             </button>
                           )}
 
@@ -1064,7 +1092,9 @@ export default function RegistrationControls({
                       <span className="badge-eff-blocked">⚠ {eff.reasonMessage.replace('Blocked by ', '')}</span>
                     ) : (
                       <span className="badge-eff-closed">
-                        {eff.lifecycleStatus === 'coming_soon'
+                        {eff.lifecycleStatus === 'event_completed'
+                          ? '✓ Event Completed'
+                          : eff.lifecycleStatus === 'coming_soon'
                           ? '◷ Coming Soon'
                           : eff.lifecycleStatus === 'replacement_closed'
                           ? '🔒 Replacement Closed'
@@ -1153,6 +1183,29 @@ export default function RegistrationControls({
                           onClick={() => updateSingleControl('event', event.id, false, { registration_status: 'replacement_closed' })}
                         >
                           {isEventPending ? 'Closing...' : 'Close Replacement'}
+                        </button>
+                      )}
+                      {eff.lifecycleStatus === 'event_completed' ? (
+                        <button
+                          type="button"
+                          disabled={isEventPending}
+                          className="btn-card-reopen"
+                          onClick={() => updateSingleControl('event', event.id, false, { registration_status: 'registration_closed' })}
+                        >
+                          {isEventPending ? 'Restoring...' : 'Undo Completion'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={isEventPending}
+                          className="btn-outline-sm"
+                          onClick={() => {
+                            if (confirm(`Mark "${event.name}" as completed? Registrations and replacements will be disabled.`)) {
+                              updateSingleControl('event', event.id, false, { registration_status: 'event_completed' })
+                            }
+                          }}
+                        >
+                          Mark Completed
                         </button>
                       )}
                     </div>

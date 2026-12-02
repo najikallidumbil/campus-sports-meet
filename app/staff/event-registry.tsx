@@ -230,6 +230,8 @@ export default function EventRegistry({
                       <span className="badge-avail-blocked">
                         ⚠ {eff.reasonMessage.replace('Blocked by ', '')}
                       </span>
+                    ) : eff.lifecycleStatus === 'event_completed' ? (
+                      <span className="badge-avail-closed">✓ Event Completed</span>
                     ) : eff.lifecycleStatus === 'coming_soon' ? (
                       <span className="badge-avail-blocked">◷ Coming Soon</span>
                     ) : eff.lifecycleStatus === 'replacement_closed' ? (
@@ -280,7 +282,7 @@ export default function EventRegistry({
                   aria-label={`${!eff.isOpen ? 'View entries for' : registeredCount > 0 ? 'Manage entries for' : 'Register entries for'} ${event.name}`}
                 >
                   {!eff.isOpen ? (
-                    <>{eff.lifecycleStatus === 'coming_soon' ? 'Coming Soon' : 'View Lineup'} <span className="btn-arrow" aria-hidden="true">↗</span></>
+                    <>{eff.lifecycleStatus === 'event_completed' ? 'Event Completed' : eff.lifecycleStatus === 'coming_soon' ? 'Coming Soon' : 'View Lineup'} <span className="btn-arrow" aria-hidden="true">↗</span></>
                   ) : eff.isReplacementOnly ? (
                     registeredCount > 0 ? (
                       <>Replace <span className="btn-arrow" aria-hidden="true">✎</span></>

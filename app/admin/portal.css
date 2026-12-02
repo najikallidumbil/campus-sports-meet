@@ -63,10 +63,14 @@ body:has(.portal) main{max-width:1600px;width:100%;padding:0;margin:auto}
 }
 
 .reg-toast-msg {
+  position: sticky;
+  top: 12px;
+  z-index: 50;
   padding: 10px 16px;
   border-radius: 6px;
   font-weight: 600;
   font-size: 0.9rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
   animation: fadeIn 0.2s ease-out;
 }
 .reg-toast-msg.success {
@@ -1824,4 +1828,201 @@ body:has(.portal) main{max-width:1600px;width:100%;padding:0;margin:auto}
 .reg-simple-body {
   padding: 14px 16px;
   background: #ffffff;
+}
+
+/* ==========================================================================
+   Responsive Individual Championship Leaderboard (app/admin/individual-leaderboard.tsx)
+   ========================================================================== */
+
+.ind-lb-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.ind-lb-header h1 {
+  margin: 0;
+  font-size: clamp(1.35rem, 3.5vw, 2rem);
+}
+
+.ind-lb-mobile-cards {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .ind-lb-desktop-table {
+    display: none;
+  }
+
+  .ind-lb-mobile-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
+.ind-lb-mobile-card {
+  background: white;
+  border: 1px solid #d5dfcf;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ind-lb-mobile-card.tier-gold {
+  background: #fffdf0;
+  border-color: #d4af37;
+}
+
+.ind-lb-mobile-card.tier-silver {
+  background: #fafafa;
+  border-color: #c0c0c0;
+}
+
+.ind-lb-mobile-card.tier-bronze {
+  background: #fdfbf7;
+  border-color: #cd7f32;
+}
+
+.ind-lb-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ind-lb-rank-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #edf2f7;
+  color: #514a70;
+  font-weight: 800;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.ind-lb-rank-circle.tier-gold {
+  background: #d4af37;
+  color: #000;
+}
+
+.ind-lb-rank-circle.tier-silver {
+  background: #c0c0c0;
+  color: #000;
+}
+
+.ind-lb-rank-circle.tier-bronze {
+  background: #cd7f32;
+  color: #fff;
+}
+
+.ind-lb-card-identity {
+  flex: 1;
+  min-width: 0;
+}
+
+.ind-lb-card-name {
+  font-weight: 750;
+  font-size: 0.96rem;
+  color: #150b3b;
+  text-decoration: none;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ind-lb-card-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: #555;
+}
+
+.ind-lb-card-team {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ind-lb-card-team img {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  object-fit: cover;
+}
+
+.ind-lb-card-chest {
+  background: #f1f5f9;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.ind-lb-card-scores {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 6px;
+  text-align: center;
+}
+
+@media (max-width: 380px) {
+  .ind-lb-card-scores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ind-lb-score-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8rem;
+  color: #334155;
+}
+
+.ind-lb-score-box small {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+
+.ind-lb-score-box strong {
+  font-size: 0.98rem;
+  color: #150b3b;
+}
+
+.ind-lb-score-box.primary strong {
+  color: #065f46;
+}
+
+.ind-lb-card-footer {
+  display: flex;
+  flex-direction: column;
+}
+
+.ind-lb-empty-card {
+  padding: 24px 16px;
+  text-align: center;
+  background: white;
+  border: 1px dashed #d5dfcf;
+  border-radius: 8px;
+  color: #64748b;
 }

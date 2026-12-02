@@ -25,7 +25,7 @@ function Editor({event,data,submit}:{event:SportEvent;data:Dashboard;submit:Subm
  const points=[rule.first_points,rule.second_points,rule.third_points]
  const lines:PublicResult[]=picks.flatMap((id,i)=>{
    const r=eligible.find(x=>x.id===id)
-   return r?[{entry_id:id,event_id:event.id,team_id:r.team_id,group_label:r.group_label,place:i+1,points:points[i],winners:roster(r).map(s=>({name:s.name,photo:data.permissions?.includes(s.id)?s.photo_url||s.profile_photo_url||s.image_link||null:null}))}]:[]
+   return r?[{entry_id:id,event_id:event.id,team_id:r.team_id,group_label:r.group_label,place:i+1,points:points[i],winners:roster(r).map(s=>({name:s.name,photo:s.photo_url||s.profile_photo_url||s.image_link||null}))}]:[]
  })
  return <form className="result-editor" onSubmit={e=>{
    const action=((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement|null)?.value||'draft'

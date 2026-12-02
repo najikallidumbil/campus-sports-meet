@@ -201,4 +201,44 @@ test('Registration Lifecycle Statuses (Coming Soon, Open, Closed, Replacement Op
     }),
     /closed/i
   )
+
+  // 6. Super Admin marks event as completed -> event_completed (entries intact, team managers blocked)
+  await login(admin)
+  await command('registration_control', {
+    scope: 'event',
+    target: tt.id,
+    registration_status: 'event_completed'
+  })
+  controls = await rows('select * from registration_controls')
+  eff = getEffectiveRegistrationStatus({ controls }, tt)
+  assert.equal(eff.lifecycleStatus, 'event_completed')
+  assert.equal(eff.lifecycleLabel, 'Event Completed')
+  assert.equal(eff.isOpen, false)
+  assert.match(eff.teamNotice, /completed/i)
+
+  const afterCompleted = (await rows('select student_id from entries where event_id=$1 and team_id=1 order by student_id', [tt.id])).map(r => r.student_id)
+  assert.deepEqual(afterCompleted, [t1Students[0], t1Students[2]].sort(), 'Participants must remain intact after marking event completed')
+
+  await login(manager1)
+  await assert.rejects(
+    command('lineup', {
+      event_id: tt.id,
+      members: [t1Students[0], t1Students[3]],
+      previous: [t1Students[0], t1Students[2]]
+    }),
+    /closed/i
+  )
+
+  // 7. Super Admin undoes completion -> registration_closed (entries intact)
+  await login(admin)
+  await command('registration_control', {
+    scope: 'event',
+    target: tt.id,
+    registration_status: 'registration_closed'
+  })
+  controls = await rows('select * from registration_controls')
+  eff = getEffectiveRegistrationStatus({ controls }, tt)
+  assert.equal(eff.lifecycleStatus, 'registration_closed')
+  assert.equal(eff.lifecycleLabel, 'Registration Closed')
+  assert.equal(eff.isOpen, false)
 })

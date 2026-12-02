@@ -67,7 +67,7 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
   return (
     <div className="individual-leaderboard-page">
       {/* Navigation & Mode Selector */}
-      <div className="section-title">
+      <div className="section-title ind-lb-header">
         <div>
           <nav className="breadcrumbs" style={{marginBottom: 8, fontSize: 14}}>
             <Link href="/admin/individual-awards" style={{color: 'var(--teal)', fontWeight: 600}}>
@@ -77,7 +77,7 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
           </nav>
           <h1>Individual Championship Leaderboard</h1>
         </div>
-        <div style={{display: 'flex', gap: 10, alignItems: 'center'}}>
+        <div className="ind-lb-header-actions">
           <a
             href={`/api/admin/leaderboard/individual?export=csv&mode=${mode}`}
             className="export-btn"
@@ -88,7 +88,8 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
               borderRadius: 6,
               textDecoration: 'none',
               fontWeight: 600,
-              fontSize: 13
+              fontSize: 13,
+              display: 'inline-block'
             }}
           >
             Export Leaderboard CSV
@@ -227,8 +228,8 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
             className="podium-highlight-grid"
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-              gap: 16
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))',
+              gap: 14
             }}
           >
             {topThree.map(athlete => {
@@ -378,9 +379,9 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
         Marathon is completely excluded from Individual Championship. Category B & C podium achievements (1st: 3, 2nd: 2, 3rd: 1 pts) break ties between equal Category A scores.
       </div>
 
-      {/* Leaderboard Table */}
-      <div className="scroll-table" style={{borderRadius: 8, border: '1px solid #d5dfcf', background: '#fff', overflow: 'hidden'}}>
-        <table style={{width: '100%', borderCollapse: 'collapse', textAlign: 'left'}}>
+      {/* Desktop / Tablet Leaderboard Table */}
+      <div className="scroll-table ind-lb-desktop-table" style={{borderRadius: 8, border: '1px solid #d5dfcf', background: '#fff', overflowX: 'auto'}}>
+        <table style={{width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: 760}}>
           <thead>
             <tr style={{background: '#150B3B', color: '#fff', fontSize: 13}}>
               <th style={{padding: '12px 14px', width: 65}}>Rank</th>
@@ -515,6 +516,65 @@ export default function IndividualLeaderboard({data, mode, q}: Props) {
         </table>
       </div>
 
+      {/* Mobile Card List */}
+      <div className="ind-lb-mobile-cards" role="list" aria-label="Individual leaderboard rankings">
+        {pagedRows.map(athlete => {
+          const isGold = athlete.rank === 1 && athlete.a > 0
+          const isSilver = athlete.rank === 2 && athlete.a > 0
+          const isBronze = athlete.rank === 3 && athlete.a > 0
+          const tierClass = isGold ? 'tier-gold' : isSilver ? 'tier-silver' : isBronze ? 'tier-bronze' : ''
+
+          return (
+            <article key={athlete.student_id} role="listitem" className={`ind-lb-mobile-card ${tierClass}`}>
+              <div className="ind-lb-card-top">
+                <span className={`ind-lb-rank-circle ${tierClass}`}>#{athlete.rank}</span>
+                <Avatar name={athlete.name} src={athlete.photo} />
+                <div className="ind-lb-card-identity">
+                  <Link href={`/admin/students/${athlete.student_id}`} className="ind-lb-card-name">
+                    {athlete.name}
+                  </Link>
+                  <div className="ind-lb-card-sub">
+                    <span className="ind-lb-card-team">
+                      <Photo src={athlete.logo} name="" />
+                      {athlete.team}
+                    </span>
+                    {athlete.chest_number && (
+                      <span className="ind-lb-card-chest">#{athlete.chest_number}</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="ind-lb-card-scores">
+                <div className="ind-lb-score-box primary">
+                  <small>Cat A Pts</small>
+                  <strong>{athlete.a}</strong>
+                </div>
+                <div className="ind-lb-score-box">
+                  <small>Tie-Break</small>
+                  <strong>{athlete.tie_break}</strong>
+                </div>
+                <div className="ind-lb-score-box">
+                  <small>B / C</small>
+                  <span>{athlete.b} / {athlete.c}</span>
+                </div>
+                <div className="ind-lb-score-box">
+                  <small>Medals</small>
+                  <span>{athlete.firsts}🥇 {athlete.seconds}🥈 {athlete.thirds}🥉</span>
+                </div>
+              </div>
+
+              <div className="ind-lb-card-footer">
+                <StudentDetailsDrawer athlete={athlete} />
+              </div>
+            </article>
+          )
+        })}
+        {filtered.length === 0 && (
+          <div className="ind-lb-empty-card">No students found matching your filters.</div>
+        )}
+      </div>
+
       {/* Pagination Controls */}
       <div
         className="pagination-bar"
@@ -634,7 +694,7 @@ function StudentDetailsDrawer({athlete}: {athlete: IndividualAthlete}) {
         <div style={{fontWeight: 700, marginBottom: 8, color: '#150B3B', borderBottom: '1px solid #D4CDE6', paddingBottom: 4}}>
           {athlete.name} — Scoring Breakdown
         </div>
-        <div style={{marginBottom: 8, display: 'flex', gap: 12, fontSize: 12}}>
+        <div style={{marginBottom: 8, display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 12}}>
           <span><b>Cat A:</b> {athlete.a} pts</span>
           <span><b>Cat B:</b> {athlete.b} pts</span>
           <span><b>Cat C:</b> {athlete.c} pts</span>

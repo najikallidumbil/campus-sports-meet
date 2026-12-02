@@ -39,7 +39,7 @@ export interface IndividualAwardsData {
   published_contributing?: number;
   sources?: Record<string, { id:string; catalog_name:string; name:string; status:string|null; pending_edit:boolean; winner:IndividualAthlete|null }>;
 }
-export type RegistrationStatus = 'coming_soon' | 'registration_open' | 'registration_closed' | 'replacement_open' | 'replacement_closed'
+export type RegistrationStatus = 'coming_soon' | 'registration_open' | 'registration_closed' | 'replacement_open' | 'replacement_closed' | 'event_completed'
 export interface SportEvent { status?:ResultStatus; pending_edit?:boolean; published_at?:string|null; updated_at?:string|null; id: string; name: string; kind: 'individual' | 'team'; category:Category; registration_open:boolean; registration_status?:RegistrationStatus; team_limit:number|null; group_size:number|null; max_groups?:number|null; result_version:number }
 export interface Entry { is_draft:boolean; id: string; event_id: string; student_id: string | null; team_id: number; group_label?: 'A' | 'B' | null }
 export type Staff = { role: 'admin'; team_id: null } | { role: 'leader'; team_id: number }

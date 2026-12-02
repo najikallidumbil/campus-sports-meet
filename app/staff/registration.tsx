@@ -4,11 +4,11 @@ import type { Dashboard, SportEvent, Student, Entry, Member } from '@/lib/types'
 import { getEffectiveRegistrationStatus } from '@/lib/registration-policy'
 import { participation } from '@/lib/participation'
 import { ParticipationSummary } from './participation-summary'
-import Photo from '../photo'
+import { Avatar } from '../result-card'
 import { useRefresh } from '../auto-refresh'
 
 export function StudentPhoto({ student }: { student: Student }) {
-  return <Photo name="" src={student.photo_url || student.profile_photo_url || student.image_link} />
+  return <Avatar name={student.name} src={student.photo_url || student.profile_photo_url || student.image_link} />
 }
 import { teamState as teamRegistration } from '@/lib/team-state'
 export { teamRegistration }
