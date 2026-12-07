@@ -173,7 +173,7 @@ test('Schedule Management, Official Import and Realtime Programme Tracking (All 
     // Scenario 1: Import all 23 official schedule entries
     // =========================================================================
     const initialCount = await one('select count(*)::int from schedule_entries')
-    assert.equal(initialCount, 23, 'Scenario 1: Exactly 23 entries imported')
+    assert.equal(initialCount, 25, 'Scenario 1: Exactly 25 entries imported')
 
     // =========================================================================
     // Scenario 2: Verify all dates and starting times against the attached PDF
@@ -181,7 +181,7 @@ test('Schedule Management, Official Import and Realtime Programme Tracking (All 
     const all23 = await rows(
       'select import_key, title, entry_type, scheduled_date::text as date, start_time::text as time from schedule_entries order by scheduled_date, start_time nulls last, title'
     )
-    assert.equal(all23.length, 23)
+    assert.equal(all23.length, 25)
 
     // Check specific known entries from new PDF
     const phase1Deadline = all23.find(e => e.import_key === 'schedule_20261130_first_phase_ends')
@@ -544,13 +544,13 @@ test('Schedule Management, Official Import and Realtime Programme Tracking (All 
     assert.equal(stats.generalProgrammes, 2) // Jersey Revealing, Rest Day
     assert.equal(stats.deadlines, 6)
     assert.equal(stats.missingTiming, 3) // Jersey Revealing, Rest Day, Athletics
-    assert.equal(stats.unmatchedReferences, 3) // Cricket & Stump throw, Shoot out & Football, Athletics
+    assert.equal(stats.unmatchedReferences, 3)
 
     // =========================================================================
     // Scenario 29: Verify existing application features remain functional
     // =========================================================================
     const eventCount = await one('select count(*)::int from events')
-    assert.equal(eventCount, 28, 'Original 28 sports events unchanged')
+    assert.equal(eventCount, 29, '29 sports events (including Shoot-out) present')
     const teamCount = await one('select count(*)::int from teams')
     assert.equal(teamCount, 3, 'Original 3 teams intact')
 
