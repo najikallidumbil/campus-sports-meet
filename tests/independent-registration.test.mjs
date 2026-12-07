@@ -169,7 +169,7 @@ test('Independent Event Registration Controls (Mandatory Tests A through J)', as
 
   await login(0)
   const allEvents = await rows('select id, name, category, kind, registration_open from events order by name')
-  assert.equal(allEvents.length, 28, 'Should have all 28 seeded events')
+  assert.equal(allEvents.length, 29, 'Should have all 29 events (including Shoot-out)')
 
   const chess = allEvents.find(e => e.name === 'Chess')
   const sudoku = allEvents.find(e => e.name === 'Sudoku')
@@ -524,7 +524,7 @@ test('Independent Event Registration Controls (Mandatory Tests A through J)', as
 
   // Verify schedule entries still exist and are unharmed
   const scheduleCount = (await rows('select count(*) c from schedule_entries'))[0].c
-  assert.equal(Number(scheduleCount), 23, 'All 23 schedule entries must be preserved')
+  assert.equal(Number(scheduleCount), 25, 'All 25 schedule entries must be preserved')
 
   // Verify individual awards function works
   const awardsResult = await rows('select individual_awards(false) a')

@@ -368,4 +368,40 @@ begin
  return '{}'::jsonb;
 end $$;
 
+-- 3. Ensure public.meet_command delegates to public.meet_command_before_participation
+create or replace function public.meet_command(command text, payload jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+ eid uuid; category_code text; cap integer; prior uuid[]; result jsonb;
+begin
+ if not exists(select from public.staff where id=auth.uid()) then raise exception 'Access denied'; end if;
+ perform pg_advisory_xact_lock(22112701);
+ if command='participation_rules' then
+   if not public.sports_admin() then raise exception 'Access denied'; end if;
+   if payload->>'category' not in ('A','B','C') or nullif(payload->>'category','') is null then raise exception 'Invalid category'; end if;
+   update public.scoring_rules set participation_limit=nullif(payload->>'limit','')::int where category=payload->>'category';
+   update public.events e set participation_exempt=e.id::text=any(string_to_array(coalesce(payload->>'exempt',''),',')) where e.category=payload->>'category';
+   return '{}'::jsonb;
+ end if;
+ if command in ('entry','lineup','group_draft') then
+   if nullif(payload->>'id','') is not null then
+     select event_id into eid from public.entries where id=(payload->>'id')::uuid;
+   else eid:=nullif(payload->>'event_id','')::uuid; end if;
+   select e.category,r.participation_limit into category_code,cap from public.events e join public.scoring_rules r using(category) where e.id=eid and not e.participation_exempt;
+   if cap is not null then select array(select student_id from public.entry_members where event_id=eid) into prior; end if;
+ end if;
+ result:=public.meet_command_before_participation(command,payload);
+ if cap is not null and exists(
+   select m.student_id from public.entry_members m join public.events e on e.id=m.event_id
+   where e.category=category_code and not e.participation_exempt and m.student_id in
+   (select student_id from public.entry_members where event_id=eid and not(student_id=any(prior)))
+   group by m.student_id having count(distinct m.event_id)>cap
+ ) then raise exception 'This student has already reached the maximum limit of % Category % events.',cap,category_code; end if;
+ return result;
+end $$;
+
+revoke all on function public.meet_command_before_participation(text,jsonb) from public,anon,authenticated;
+revoke all on function public.meet_command(text,jsonb) from public,anon;
+grant execute on function public.meet_command(text,jsonb) to authenticated;
+
 commit;
