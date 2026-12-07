@@ -404,4 +404,44 @@ revoke all on function public.meet_command_before_participation(text,jsonb) from
 revoke all on function public.meet_command(text,jsonb) from public,anon;
 grant execute on function public.meet_command(text,jsonb) to authenticated;
 
+-- 4. Fix event_registration_defaults() so explicit Super Admin edits on UPDATE are never overwritten
+create or replace function public.event_registration_defaults() returns trigger language plpgsql set search_path='' as $$
+declare
+  eff_name text := coalesce(new.catalog_name, new.name);
+begin
+  if tg_op = 'UPDATE' then
+    return new;
+  end if;
+  if new.kind = 'individual' then
+    if eff_name ilike '%shoot%out%' then
+      new.team_limit := coalesce(new.team_limit, 5);
+    else
+      new.team_limit := coalesce(new.team_limit, case when new.category in ('A','B') then 2 end);
+    end if;
+  else
+    if eff_name ilike '%shoot%out%' then
+      new.group_size := coalesce(new.group_size, 5);
+      new.max_groups := coalesce(new.max_groups, 2);
+    else
+      new.group_size := coalesce(new.group_size, case eff_name
+        when '4×100m Relay' then 4
+        when '4×200m Relay' then 4
+        when 'Relay Swimming' then 4
+        when 'Tug of War' then 8
+        when 'Football' then 8
+        when 'Volleyball' then 8
+        when 'Badminton' then 2
+        when 'Badminton (Doubles)' then 2
+        else 4
+      end);
+      if eff_name in ('Football', 'Volleyball', 'Badminton', 'Badminton (Doubles)') then
+        new.max_groups := 2;
+      else
+        new.max_groups := coalesce(new.max_groups, 1);
+      end if;
+    end if;
+  end if;
+  return new;
+end $$;
+
 commit;
