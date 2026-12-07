@@ -128,11 +128,10 @@ test('Football and Volleyball Multi-Group Registration System (All 20 Scenarios)
   const t1GroupBMembers = await rows('select student_id from entry_members where entry_id=$1', [t1GroupBEntry.id])
   assert.equal(t1GroupBMembers.length, 8, 'Team 1 Football Group B has 8 members')
 
-  // Independent editing of Group B does not overwrite Group A
+  // Independent editing of Group B (even without passing id) does not overwrite Group A
   const t1GroupBUpdated = [...team1Students.slice(8, 15).map(s => s.id), team1Students[16].id]
   await command('entry', {
     event_id: football.id,
-    id: t1GroupBEntry.id,
     group_label: 'B',
     members: t1GroupBUpdated
   })

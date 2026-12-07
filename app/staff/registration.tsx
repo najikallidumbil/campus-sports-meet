@@ -18,11 +18,12 @@ type Props = {
   event: SportEvent
   team: number
   submit: (e: FormEvent<HTMLFormElement>, action: string) => void
+  notice?: string
   activeGroup?: 'A' | 'B'
   onGroupChange?: (group: 'A' | 'B') => void
 }
 
-export function Registration({ data, event, team, submit, activeGroup: controlledGroup, onGroupChange }: Props) {
+export function Registration({ data, event, team, submit, notice, activeGroup: controlledGroup, onGroupChange }: Props) {
   const isMultiGroup = event.kind === 'team' && (event.max_groups ?? 1) > 1
   const [internalGroup, setInternalGroup] = useState<'A' | 'B'>('A')
   const activeGroup = controlledGroup ?? internalGroup
@@ -486,6 +487,23 @@ export function Registration({ data, event, team, submit, activeGroup: controlle
 
       {/* Floating / Sticky Mobile Action Bar */}
       <div className="registration-sticky-bar" role="region" aria-label="Registration actions">
+        {notice && (
+          <p
+            role="status"
+            style={{
+              margin: '0 0 8px',
+              padding: '8px 12px',
+              borderRadius: 6,
+              fontSize: '0.86rem',
+              fontWeight: 600,
+              background: notice === 'Changes saved.' ? '#ecfdf5' : '#fef2f2',
+              color: notice === 'Changes saved.' ? '#065f46' : '#991b1b',
+              border: `1px solid ${notice === 'Changes saved.' ? '#a7f3d0' : '#fecaca'}`
+            }}
+          >
+            {notice}
+          </p>
+        )}
         <div className="sticky-bar-content">
           <div className="sticky-status-summary">
             <span className="sticky-count">

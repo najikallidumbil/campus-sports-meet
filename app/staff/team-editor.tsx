@@ -32,6 +32,7 @@ export default function TeamEditor({
         event={event}
         team={team}
         submit={submit}
+        notice={notice}
         activeGroup={activeGroup}
         onGroupChange={setActiveGroup}
       />
