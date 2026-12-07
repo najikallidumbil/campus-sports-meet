@@ -90,7 +90,7 @@ export async function dashboard(context?:Awaited<ReturnType<typeof session>>): P
     if(!missingSchema(error))throw error
     const [teams,students,events,entries]=await Promise.all([
       db<Team[]>('teams?order=id'),all<Student>('students?order=name,id'+filter),
-      db<SportEvent[]>('events?order=name'),all<Entry>('entries?order=id'+filter)
+      db<SportEvent[]>('events?select=id,name,kind,category,team_limit,group_size,registration_open&order=name'),all<Entry>('entries?order=id'+filter)
     ])
     return {staff,teams,students,events,entries,schemaPending:true,controls:[],members:[],rules:[],drafts:[],awards:[],registrationOpen:false,studentLimit:null}
   }

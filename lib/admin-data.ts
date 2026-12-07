@@ -59,7 +59,7 @@ export async function moduleData(section:string,q:Params){
    d.permissions=permissions.map(p=>p.student_id);d.awards=awards
  }
  if(d.schemaPending&&needs('events','registrations')){
-   d.events=await db<Dashboard['events']>('events?order=name')
+   d.events=await db<Dashboard['events']>('events?select=id,name,kind,category,team_limit,group_size,registration_open&order=name')
  }
  return d
 }

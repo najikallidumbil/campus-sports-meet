@@ -1,0 +1,416 @@
+/* ==========================================================================
+   PENALTY SHOOTOUT MINI-GAME — Broadcast Sports HUD & Stadium Modal
+   ========================================================================== */
+
+.penalty-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(5, 2, 14, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(8px, 2vw, 20px);
+  overscroll-behavior: contain;
+}
+
+.penalty-game-shell {
+  position: relative;
+  width: 100%;
+  max-width: 1180px;
+  height: min(90dvh, 760px);
+  border-radius: 22px;
+  overflow: hidden;
+  background: #090418;
+  border: 1px solid rgba(255, 225, 105, 0.22);
+  box-shadow: 0 30px 80px -12px rgba(0, 0, 0, 0.88);
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.penalty-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* Broadcast Top HUD */
+.penalty-hud-top {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 14px 18px;
+  background: linear-gradient(180deg, rgba(9, 4, 24, 0.9) 0%, rgba(9, 4, 24, 0.42) 85%, transparent 100%);
+  pointer-events: none;
+}
+
+.penalty-hud-top button {
+  pointer-events: auto;
+}
+
+.penalty-scorebug {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(12, 6, 32, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.penalty-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 58px;
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.penalty-stat-label {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(247, 246, 251, 0.72);
+}
+
+.penalty-stat-value {
+  font-size: 1.35rem;
+  font-weight: 900;
+  line-height: 1.1;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.penalty-stat-best {
+  color: #ffe169;
+}
+
+.penalty-shots-track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(12, 6, 32, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.penalty-shot-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transition: transform 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.penalty-shot-dot.is-current {
+  background: #ffe169;
+  transform: scale(1.25);
+  box-shadow: 0 0 10px rgba(255, 225, 105, 0.7);
+}
+
+.penalty-shot-dot.is-goal {
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.6);
+}
+
+.penalty-shot-dot.is-saved,
+.penalty-shot-dot.is-missed,
+.penalty-shot-dot.is-post {
+  background: #f43f5e;
+}
+
+.penalty-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.penalty-ctrl-btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 8, 38, 0.86);
+  color: #f7f6fb;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+}
+
+.penalty-ctrl-btn:hover,
+.penalty-ctrl-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 225, 105, 0.6);
+  outline: none;
+}
+
+.penalty-ctrl-exit {
+  background: rgba(230, 0, 103, 0.28);
+  border-color: rgba(230, 0, 103, 0.6);
+}
+
+.penalty-ctrl-exit:hover,
+.penalty-ctrl-exit:focus-visible {
+  background: rgba(230, 0, 103, 0.48);
+}
+
+/* Bottom HUD */
+.penalty-hud-bottom {
+  position: relative;
+  z-index: 4;
+  margin-top: auto;
+  padding: 14px 18px max(14px, env(safe-area-inset-bottom));
+  background: linear-gradient(0deg, rgba(9, 4, 24, 0.92) 0%, rgba(9, 4, 24, 0.45) 75%, transparent 100%);
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  pointer-events: none;
+}
+
+.penalty-power-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(360px, 92%);
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(12, 6, 32, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.penalty-power-label,
+.penalty-power-val {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(247, 246, 251, 0.9);
+  white-space: nowrap;
+}
+
+.penalty-power-val {
+  min-width: 38px;
+  text-align: right;
+  color: #ffe169;
+  font-variant-numeric: tabular-nums;
+}
+
+.penalty-power-bar {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.penalty-power-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #34d399 0%, #ffe169 55%, #ff5722 100%);
+  transition: width 0.06s linear;
+}
+
+.penalty-hint {
+  margin: 0;
+  font-size: 0.76rem;
+  color: rgba(247, 246, 251, 0.8);
+  text-align: center;
+}
+
+/* Feedback Banner */
+.penalty-feedback {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  padding: 12px 32px;
+  border-radius: 999px;
+  font-family: var(--font-baseball), var(--display);
+  font-size: clamp(1.85rem, 5vw, 3rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  pointer-events: none;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.7);
+  animation: penaltyPop 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.penalty-feedback.is-goal {
+  background: linear-gradient(135deg, #ffe169 0%, #ff7a00 100%);
+  color: #150b3b;
+  box-shadow: 0 0 42px rgba(255, 225, 105, 0.55), 0 18px 42px rgba(0, 0, 0, 0.65);
+}
+
+.penalty-feedback.is-saved,
+.penalty-feedback.is-missed {
+  background: rgba(22, 10, 46, 0.94);
+  border: 2px solid #f43f5e;
+  color: #fda4af;
+}
+
+.penalty-feedback.is-post {
+  background: rgba(22, 10, 46, 0.94);
+  border: 2px solid #fbbf24;
+  color: #fde68a;
+}
+
+@keyframes penaltyPop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -42%) scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* Pause / Round Over Overlay */
+.penalty-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background: rgba(7, 3, 20, 0.8);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.penalty-overlay-card {
+  width: min(420px, 100%);
+  padding: 28px 24px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(24, 12, 56, 0.97) 0%, rgba(12, 6, 32, 0.99) 100%);
+  border: 1px solid rgba(255, 225, 105, 0.32);
+  text-align: center;
+  color: #f7f6fb;
+  box-shadow: 0 28px 68px rgba(0, 0, 0, 0.78);
+}
+
+.penalty-round-badge {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(255, 225, 105, 0.14);
+  border: 1px solid rgba(255, 225, 105, 0.38);
+  color: #ffe169;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.penalty-overlay-card h2 {
+  margin: 0 0 8px;
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.penalty-overlay-card p {
+  margin: 0 0 22px;
+  font-size: 0.95rem;
+  color: rgba(247, 246, 251, 0.88);
+}
+
+.penalty-summary-score strong {
+  color: #ffe169;
+}
+
+.penalty-overlay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.penalty-primary-btn {
+  min-height: 44px;
+  padding: 10px 24px;
+  border-radius: 999px;
+  border: 0;
+  background: linear-gradient(135deg, #ffd000 0%, #ff7a00 55%, #e60067 100%);
+  color: #150b3b;
+  font-weight: 800;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.penalty-secondary-btn {
+  min-height: 44px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f7f6fb;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+/* Near-fullscreen mobile experience with >=44px touch targets */
+@media (max-width: 767px) {
+  .penalty-modal-backdrop {
+    padding: 0;
+  }
+
+  .penalty-game-shell {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    border-radius: 0;
+    border: 0;
+  }
+
+  .penalty-hud-top {
+    padding: max(10px, env(safe-area-inset-top)) 10px 8px;
+    gap: 8px;
+  }
+
+  .penalty-stat {
+    min-width: 48px;
+    padding: 4px 8px;
+  }
+
+  .penalty-stat-value {
+    font-size: 1.1rem;
+  }
+
+  .penalty-ctrl-btn {
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 0.74rem;
+  }
+}
+
+.penalty-modal-backdrop.is-reduced .penalty-feedback {
+  animation: none;
+}

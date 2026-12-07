@@ -1,5 +1,5 @@
 'use client'
-import { useDeferredValue, useMemo, useState, type FormEvent } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { Dashboard, SportEvent, Student, Entry, Member } from '@/lib/types'
 import { getEffectiveRegistrationStatus } from '@/lib/registration-policy'
 import { participation } from '@/lib/participation'
@@ -18,11 +18,18 @@ type Props = {
   event: SportEvent
   team: number
   submit: (e: FormEvent<HTMLFormElement>, action: string) => void
+  activeGroup?: 'A' | 'B'
+  onGroupChange?: (group: 'A' | 'B') => void
 }
 
-export function Registration({ data, event, team, submit }: Props) {
+export function Registration({ data, event, team, submit, activeGroup: controlledGroup, onGroupChange }: Props) {
   const isMultiGroup = event.kind === 'team' && (event.max_groups ?? 1) > 1
-  const [activeGroup, setActiveGroup] = useState<'A' | 'B'>('A')
+  const [internalGroup, setInternalGroup] = useState<'A' | 'B'>('A')
+  const activeGroup = controlledGroup ?? internalGroup
+  const setActiveGroup = (g: 'A' | 'B') => {
+    setInternalGroup(g)
+    onGroupChange?.(g)
+  }
 
   // Multi-group specific entries and memberships
   const entryA = useMemo(
@@ -52,6 +59,35 @@ export function Registration({ data, event, team, submit }: Props) {
   const [idsA, setIdsA] = useState<string[]>(initialMembersA)
   const [idsB, setIdsB] = useState<string[]>(initialMembersB)
   const [stdIds, setStdIds] = useState<string[]>(stdMembers.map(m => m.student_id))
+
+  const prevServerA = useRef(initialMembersA.join(','))
+  const prevServerB = useRef(initialMembersB.join(','))
+  const prevServerStd = useRef(stdMembers.map(m => m.student_id).join(','))
+
+  useEffect(() => {
+    const key = initialMembersA.join(',')
+    if (key !== prevServerA.current) {
+      prevServerA.current = key
+      setIdsA(initialMembersA)
+    }
+  }, [initialMembersA])
+
+  useEffect(() => {
+    const key = initialMembersB.join(',')
+    if (key !== prevServerB.current) {
+      prevServerB.current = key
+      setIdsB(initialMembersB)
+    }
+  }, [initialMembersB])
+
+  useEffect(() => {
+    const next = stdMembers.map(m => m.student_id)
+    const key = next.join(',')
+    if (key !== prevServerStd.current) {
+      prevServerStd.current = key
+      setStdIds(next)
+    }
+  }, [stdMembers])
 
   const [query, setQuery] = useState('')
   const roster = data.students.filter(s => s.team_id === team)
@@ -98,8 +134,9 @@ export function Registration({ data, event, team, submit }: Props) {
     )
   }
 
-  const isFull = capacity > 0 && currentIds.length >= capacity
-  const isCompleteForSubmit = group ? currentIds.length === capacity : currentIds.length > 0
+  const overLimit = capacity > 0 && currentIds.length > capacity
+  const isFull = capacity > 0 && currentIds.length === capacity
+  const isCompleteForSubmit = group ? currentIds.length === capacity : currentIds.length > 0 && currentIds.length <= capacity
   const progressPercent = capacity > 0 ? Math.min(100, Math.round((currentIds.length / capacity) * 100)) : 0
 
   return (
@@ -243,6 +280,25 @@ export function Registration({ data, event, team, submit }: Props) {
             </span>
           </div>
         </div>
+
+        {/* Over-Limit Warning (e.g. existing group exceeds updated limit) */}
+        {overLimit && (
+          <div
+            role="alert"
+            style={{
+              background: '#fef2f2',
+              border: '1px solid #fecaca',
+              color: '#991b1b',
+              padding: '10px 14px',
+              borderRadius: 8,
+              marginBottom: 12,
+              fontSize: '0.88rem'
+            }}
+          >
+            <strong>Participant limit exceeded:</strong>{' '}
+            {isMultiGroup ? `Group ${activeGroup}` : 'This lineup'} currently has {currentIds.length} participants, which exceeds the limit of {capacity}. Please remove {currentIds.length - capacity} participant(s) and save.
+          </div>
+        )}
 
         {/* Progress Bar */}
         <div className="selection-progress-bar" aria-hidden="true">
@@ -436,7 +492,7 @@ export function Registration({ data, event, team, submit }: Props) {
               <strong>{currentIds.length}</strong> / {capacity} slots {isMultiGroup ? `(Group ${activeGroup})` : ''}
             </span>
             <span className="sticky-state-label">
-              {isFull ? '✓ Complete' : `${capacity - currentIds.length} needed`}
+              {overLimit ? `Remove ${currentIds.length - capacity} to save` : isFull ? '✓ Complete' : `${capacity - currentIds.length} needed`}
             </span>
           </div>
 

@@ -38,7 +38,7 @@ export default async function Page({params,searchParams}:{params:Promise<{path?:
  if(section==='schedule'){
    const [scheduleData, allEvents] = await Promise.all([
      getSchedule(true),
-     db<Array<{id: string; name: string; category: string; kind: string}>>('events?order=category,name')
+     db<Array<{id: string; name: string; category: string; kind: string}>>('events?select=id,name,category,kind&order=category,name')
    ])
    return <ScheduleAdmin data={scheduleData} events={allEvents} />
  }

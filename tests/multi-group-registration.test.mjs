@@ -84,7 +84,7 @@ test('Football and Volleyball Multi-Group Registration System (All 20 Scenarios)
   assert.ok(tugOfWar, 'Tug of War event exists')
 
   // Verify group sizes and max_groups
-  assert.equal(football.group_size, 10, 'Football requires 10 students per group')
+  assert.equal(football.group_size, 8, 'Football requires 8 students per group')
   assert.equal(football.max_groups, 2, 'Football allows 2 groups per team')
   assert.equal(volleyball.group_size, 8, 'Volleyball requires 8 students per group')
   assert.equal(volleyball.max_groups, 2, 'Volleyball allows 2 groups per team')
@@ -92,10 +92,10 @@ test('Football and Volleyball Multi-Group Registration System (All 20 Scenarios)
   assert.equal(tugOfWar.max_groups, 1, 'Tug of War allows only 1 group')
 
   // --------------------------------------------------------------------------
-  // SCENARIO 1: Team Manager 1 registers Football Group A with 10 students
+  // SCENARIO 1: Team Manager 1 registers Football Group A with 8 students
   // --------------------------------------------------------------------------
   await login(manager1)
-  const t1GroupAStudents = team1Students.slice(0, 10).map(s => s.id)
+  const t1GroupAStudents = team1Students.slice(0, 8).map(s => s.id)
   await command('entry', {
     event_id: football.id,
     group_label: 'A',
@@ -108,12 +108,12 @@ test('Football and Volleyball Multi-Group Registration System (All 20 Scenarios)
   assert.equal(t1GroupAEntry.is_draft, false)
 
   const t1GroupAMembers = await rows('select student_id from entry_members where entry_id=$1', [t1GroupAEntry.id])
-  assert.equal(t1GroupAMembers.length, 10, 'Team 1 Football Group A has 10 members')
+  assert.equal(t1GroupAMembers.length, 8, 'Team 1 Football Group A has 8 members')
 
   // --------------------------------------------------------------------------
-  // SCENARIO 2: Team Manager 1 registers Football Group B with 10 DIFFERENT students
+  // SCENARIO 2: Team Manager 1 registers Football Group B with 8 DIFFERENT students
   // --------------------------------------------------------------------------
-  const t1GroupBStudents = team1Students.slice(10, 20).map(s => s.id)
+  const t1GroupBStudents = team1Students.slice(8, 16).map(s => s.id)
   await command('entry', {
     event_id: football.id,
     group_label: 'B',
@@ -126,7 +126,18 @@ test('Football and Volleyball Multi-Group Registration System (All 20 Scenarios)
   assert.equal(t1GroupBEntry.is_draft, false)
 
   const t1GroupBMembers = await rows('select student_id from entry_members where entry_id=$1', [t1GroupBEntry.id])
-  assert.equal(t1GroupBMembers.length, 10, 'Team 1 Football Group B has 10 members')
+  assert.equal(t1GroupBMembers.length, 8, 'Team 1 Football Group B has 8 members')
+
+  // Independent editing of Group B does not overwrite Group A
+  const t1GroupBUpdated = [...team1Students.slice(8, 15).map(s => s.id), team1Students[16].id]
+  await command('entry', {
+    event_id: football.id,
+    id: t1GroupBEntry.id,
+    group_label: 'B',
+    members: t1GroupBUpdated
+  })
+  const t1GroupAAfterBEdit = await rows('select student_id from entry_members where entry_id=$1 order by student_id', [t1GroupAEntry.id])
+  assert.deepEqual(t1GroupAAfterBEdit.map(r => r.student_id), [...t1GroupAStudents].sort(), 'Group A must remain untouched when updating Group B')
 
   // --------------------------------------------------------------------------
   // SCENARIO 3: A third Football group cannot be created
@@ -135,24 +146,24 @@ test('Football and Volleyball Multi-Group Registration System (All 20 Scenarios)
     command('entry', {
       event_id: football.id,
       group_label: 'C',
-      members: team1Students.slice(20, 30).map(s => s.id)
+      members: team1Students.slice(17, 25).map(s => s.id)
     }),
     /Invalid group label/i,
     'Group label C must be rejected'
   )
 
   // --------------------------------------------------------------------------
-  // SCENARIO 4: An 11th student cannot be added to a Football group
+  // SCENARIO 4: A 9th student cannot be added to a Football group
   // --------------------------------------------------------------------------
   await assert.rejects(
     command('entry', {
       event_id: football.id,
       group_label: 'A',
       id: t1GroupAEntry.id,
-      members: team1Students.slice(0, 11).map(s => s.id)
+      members: team1Students.slice(0, 9).map(s => s.id)
     }),
     /Select the required number of members/i,
-    'Adding 11 students to Football group must fail'
+    'Adding 9 students to Football group must fail'
   )
 
   // --------------------------------------------------------------------------
@@ -201,7 +212,7 @@ test('Football and Volleyball Multi-Group Registration System (All 20 Scenarios)
       event_id: football.id,
       group_label: 'B',
       id: t1GroupBEntry.id,
-      members: [team1Students[0].id, ...team1Students.slice(11, 20).map(s => s.id)]
+      members: [team1Students[0].id, ...team1Students.slice(8, 15).map(s => s.id)]
     }),
     /Already registered in Group A/i,
     'Duplicate student in Group B of same event must be rejected with informative notice'
@@ -288,14 +299,14 @@ test('Football and Volleyball Multi-Group Registration System (All 20 Scenarios)
   // SCENARIO 11: Register remaining teams for Football (up to 6 groups across 3 teams)
   // --------------------------------------------------------------------------
   await login(manager2)
-  const t2GroupA = team2Students.slice(0, 10).map(s => s.id)
-  const t2GroupB = team2Students.slice(10, 20).map(s => s.id)
+  const t2GroupA = team2Students.slice(0, 8).map(s => s.id)
+  const t2GroupB = team2Students.slice(8, 16).map(s => s.id)
   await command('entry', { event_id: football.id, group_label: 'A', members: t2GroupA })
   await command('entry', { event_id: football.id, group_label: 'B', members: t2GroupB })
 
   await login(manager3)
-  const t3GroupA = team3Students.slice(0, 10).map(s => s.id)
-  const t3GroupB = team3Students.slice(10, 20).map(s => s.id)
+  const t3GroupA = team3Students.slice(0, 8).map(s => s.id)
+  const t3GroupB = team3Students.slice(8, 16).map(s => s.id)
   await command('entry', { event_id: football.id, group_label: 'A', members: t3GroupA })
   await command('entry', { event_id: football.id, group_label: 'B', members: t3GroupB })
 
@@ -398,7 +409,7 @@ test('Football and Volleyball Multi-Group Registration System (All 20 Scenarios)
   }
 
   // Team 1 Group B students (2nd place) should have 2 tie_break points
-  for (const sId of t1GroupBStudents) {
+  for (const sId of t1GroupBUpdated) {
     const athlete = studentRows.find(a => a.student_id === sId)
     assert.ok(athlete, 'Athlete found in individual rankings')
     assert.equal(athlete.c, 2, 'Group B member received 2 tie-break points for 2nd place in Football')
@@ -440,4 +451,32 @@ test('Football and Volleyball Multi-Group Registration System (All 20 Scenarios)
   assert.equal(footballRows.length, 2, 'Super Admin sees 2 distinct rows for Football Team 1: Group A and Group B')
   assert.ok(footballRows.some(r => r.team === 'Team 1 — Group A'))
   assert.ok(footballRows.some(r => r.team === 'Team 1 — Group B'))
+
+  // --------------------------------------------------------------------------
+  // SCENARIO 21: Shoot-out allows up to 5 participants per team
+  // --------------------------------------------------------------------------
+  await login(admin)
+  await command('global_registration', { registration_open: true })
+  const [shootout] = await rows("select id, name, team_limit from events where name='Shoot-out'")
+  assert.ok(shootout, 'Shoot-out event was created by migration')
+  assert.equal(shootout.team_limit, 5, 'Shoot-out defaults to 5 participants per team')
+
+  await login(manager1)
+  await command('lineup', {
+    event_id: shootout.id,
+    members: team1Students.slice(0, 5).map(s => s.id),
+    previous: []
+  })
+  const shootoutMembers = await rows('select student_id from entry_members where event_id=$1 and team_id=1', [shootout.id])
+  assert.equal(shootoutMembers.length, 5, 'Shootout saved 5 participants for Team 1')
+
+  await assert.rejects(
+    command('lineup', {
+      event_id: shootout.id,
+      members: team1Students.slice(0, 6).map(s => s.id),
+      previous: team1Students.slice(0, 5).map(s => s.id)
+    }),
+    /Team participant limit reached/i,
+    'Shootout rejects 6th participant'
+  )
 })
