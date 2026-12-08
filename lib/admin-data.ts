@@ -20,13 +20,13 @@ export async function moduleData(section:string,q:Params){
  const needs=(...pages:string[])=>pages.includes(section)
  const jobs:Promise<void>[]=[]
  const fetchList=<K extends keyof Dashboard>(k:K,path:string)=>jobs.push(db<Dashboard[K]>(path).then(v=>{d[k]=v}))
- if(needs('results','registrations','registration-control'))fetchList('teams','teams?order=id')
+ if(needs('results','events','registrations','registration-control'))fetchList('teams','teams?order=id')
  if(needs('results','events','registrations','registration-control'))fetchList('events','admin_result_events?order=name')
  if(needs('events','registrations','registration-control'))fetchList('controls','registration_controls?order=scope,target')
  if(needs('results','settings'))fetchList('rules','scoring_rules?order=category')
  if(section==='settings'||section==='registrations')jobs.push(loadParticipation(db,section==='settings'?[]:undefined).then(p=>{d.participation=p}))
  if(section==='settings')jobs.push(db<{student_limit:number|null}[]>('meet_settings?select=student_limit').then(v=>{d.studentLimit=v[0]?.student_limit??null}))
- if(needs('registrations','registration-control')||(section==='results'&&uuid(q.event))){
+ if(needs('events','registrations','registration-control')||(section==='results'&&uuid(q.event))){
  const eventFilter=uuid(q.event)&&section!=='registration-control'?'&event_id=eq.'+q.event:''
  jobs.push(all<Dashboard['entries'][number]>('entries?select=*'+eventFilter).then(v=>{d.entries=v}))
  jobs.push((async()=>{for(;;){const p=await db<Dashboard['members']>('entry_members?order=event_id,student_id&limit=250&offset='+d.members.length+eventFilter);d.members.push(...p);if(p.length<250)break}})())

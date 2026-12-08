@@ -41,7 +41,7 @@ export interface IndividualAwardsData {
 }
 export type RegistrationStatus = 'coming_soon' | 'registration_open' | 'registration_closed' | 'replacement_open' | 'replacement_closed' | 'event_completed'
 export interface SportEvent { status?:ResultStatus; pending_edit?:boolean; published_at?:string|null; updated_at?:string|null; id: string; name: string; kind: 'individual' | 'team'; category:Category; registration_open:boolean; registration_status?:RegistrationStatus; team_limit:number|null; group_size:number|null; max_groups?:number|null; result_version:number }
-export interface Entry { is_draft:boolean; id: string; event_id: string; student_id: string | null; team_id: number; group_label?: 'A' | 'B' | null }
+export interface Entry { is_draft:boolean; id: string; event_id: string; student_id: string | null; team_id: number; group_label?: 'A' | 'B' | null; created_at?: string | null; updated_at?: string | null }
 export type Staff = { role: 'admin'; team_id: null } | { role: 'leader'; team_id: number }
 export interface Dashboard {participation?:import("./participation").Participation;schemaPending?:boolean; fixtures?:import('./fixtures').PublishedFixture[]; controls:RegistrationControl[]; registrationHistory?:RegistrationActivity[]; official?:OfficialBoard; history?:ResultAction[]; permissions?:string[]; registrationOpen:boolean; staff: Staff; teams: Team[]; students: Student[]; events: SportEvent[]; entries: Entry[]; members:Member[]; rules:Rule[]; drafts:Place[]; awards:Award[]; studentLimit:number|null }
 export interface Standing extends Team { points: number; scored: number; a_points:number; b_points:number; c_points:number; firsts:number; seconds:number; thirds:number; overall_rank:number; logo_url?:string }

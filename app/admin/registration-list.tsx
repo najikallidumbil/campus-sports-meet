@@ -22,7 +22,7 @@ export default async function RegistrationList({ q }: { q: Params }) {
       db<SportEvent[]>('events?select=id,name,kind,category,team_limit,group_size,max_groups,registration_open,catalog_name&order=name'),
       db<Team[]>('teams?order=id'),
       db<RegistrationControl[]>('registration_controls?select=scope,target,registration_open,opens_at,closes_at'),
-      paged<Entry>('entries?select=id,event_id,team_id,kind,student_id,is_draft,group_label&order=id'),
+      paged<Entry>('entries?select=*&order=id'),
       paged<Member>('entry_members?select=entry_id,student_id,event_id,team_id&order=event_id,student_id')
     ])
 

@@ -29,6 +29,20 @@ interface TeamUnit {
   submitted: boolean
   status: UnitStatus
   people: Student[]
+  hasEntries: boolean
+  lastUpdated: string | null
+}
+
+const istFormatter = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata',
+  dateStyle: 'medium',
+  timeStyle: 'short'
+})
+
+function formatLastUpdated(ts: string | null): string {
+  if (!ts) return 'Not Available'
+  const d = new Date(ts)
+  return Number.isNaN(d.getTime()) ? 'Not Available' : `${istFormatter.format(d)} IST`
 }
 
 export default function RegistrationChecker({
@@ -92,6 +106,11 @@ export default function RegistrationChecker({
           const submitted = matchingEntries.some(r => !r.is_draft)
           const isComplete = capacity > 0 && used === capacity && (!isTeamEvent || submitted)
           const status: UnitStatus = isComplete ? 'completed' : used > 0 ? 'partial' : 'empty'
+          const timestamps = matchingEntries
+            .map(r => r.updated_at ?? r.created_at)
+            .filter((v): v is string => Boolean(v))
+            .sort()
+          const lastUpdated = timestamps.length ? timestamps[timestamps.length - 1] : null
 
           units.push({
             key: `${ev.id}-${team.id}-${gLabel ?? 'single'}`,
@@ -102,7 +121,9 @@ export default function RegistrationChecker({
             used,
             submitted,
             status,
-            people
+            people,
+            hasEntries: matchingEntries.length > 0,
+            lastUpdated
           })
         }
       }
@@ -356,7 +377,19 @@ export default function RegistrationChecker({
                           <p className="reg-no-entries-hint">No participants registered yet.</p>
                         )}
 
-                        <div className="reg-slot-footer">
+                        <div
+                          className="reg-slot-footer"
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 8,
+                            flexWrap: 'wrap'
+                          }}
+                        >
+                          <span style={{ fontSize: '0.76rem', color: '#514a70' }}>
+                            {u.hasEntries ? `Updated: ${formatLastUpdated(u.lastUpdated)}` : ''}
+                          </span>
                           <Link
                             prefetch={false}
                             href={`?event=${ev.id}&team=${u.team.id}`}

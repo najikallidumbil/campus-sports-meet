@@ -25,6 +25,36 @@ export function NewEvent(){
  {notice&&<p role="status">{notice}</p>}
  </section>
 }
+const istDateTime=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})
+function formatIST(ts?:string|null){
+ if(!ts)return 'Not Available'
+ const d=new Date(ts)
+ return Number.isNaN(d.getTime())?'Not Available':`${istDateTime.format(d)} IST`
+}
+function EventRegistrationTimestamps({event,teams,entries}:{event:Dashboard['events'][number];teams:Team[];entries:Dashboard['entries']}){
+ const isMulti=event.kind==='team'&&(event.max_groups??1)>1
+ return <details style={{margin:'10px 0'}}><summary>Team registration timestamps</summary><div style={{display:'grid',gap:8,marginTop:8}}>{teams.map(t=>{
+  const teamEntries=entries.filter(r=>r.event_id===event.id&&r.team_id===t.id)
+  if(isMulti){
+   return <div key={t.id} style={{padding:'8px 10px',border:'1px solid var(--line, #d4cde6)',borderRadius:8}}>
+    <strong>{t.name}</strong>
+    {(['A','B'] as const).map(label=>{
+     const g=teamEntries.find(r=>(r.group_label??'A')===label)
+     return <div key={label} style={{fontSize:'0.85rem',marginTop:4}}>
+      <strong>Group {label}:</strong> {g?<>Registered {formatIST(g.created_at)} · Last updated {formatIST(g.updated_at??g.created_at)}</>:'Not registered'}
+     </div>
+    })}
+   </div>
+  }
+  const createdList=teamEntries.map(r=>r.created_at).filter(Boolean) as string[]
+  const updatedList=teamEntries.map(r=>r.updated_at??r.created_at).filter(Boolean) as string[]
+  const firstCreated=createdList.length?createdList.sort()[0]:null
+  const lastUpdated=updatedList.length?updatedList.sort().at(-1)??null:null
+  return <div key={t.id} style={{padding:'8px 10px',border:'1px solid var(--line, #d4cde6)',borderRadius:8,fontSize:'0.85rem'}}>
+   <strong>{t.name}:</strong> {teamEntries.length?<>Registered {formatIST(firstCreated)} · Last updated {formatIST(lastUpdated)}</>:'Not registered'}
+  </div>
+ })}</div></details>
+}
 export function Management({data:d,section,q}:{data:Dashboard;section:string;q:Params}){
  const {submit,busy,notice}=useStaffForm(d.controls)
  const [category,cat]=useState(q.category??''),[query,search]=useState(q.q??'')
@@ -35,7 +65,7 @@ export function Management({data:d,section,q}:{data:Dashboard;section:string;q:P
  {section==='settings'&&d.participation&&<section><h2>Participation Rules</h2><div className="forms">{(['A','B','C'] as const).map(c=><form key={c} onSubmit={e=>submit(e,'participation_rules')}><h3>Category {c}</h3><input type="hidden" name="category" value={c}/><Limit name="limit" label="Individual event limit (blank for unlimited)" value={d.participation!.limits[c]}/><details><summary>Exempt events · {d.participation!.events.filter(e=>e.category===c&&e.exempt).map(e=>e.name).join(', ')||'None'}</summary>{d.participation!.events.filter(e=>e.category===c).map(e=><label className="choice" key={e.id}><input name="exempt" type="checkbox" value={e.id} defaultChecked={e.exempt}/>{e.name}</label>)}</details><button disabled={busy}>Update rules</button></form>)}</div></section>}
  {section==='settings'&&<fieldset disabled={busy} className="competition forms"><form onSubmit={e=>submit(e,'settings')}><h3>Participation limits</h3><Limit name="student_limit" label="Maximum events per student" value={d.studentLimit}/><button>Save limit</button></form>{d.rules.map(r=><form key={r.category} onSubmit={e=>submit(e,'rules')}><h3>Category {r.category} scoring</h3><input type="hidden" name="category" value={r.category}/>{(['first_points','second_points','third_points'] as const).map((k,i)=><label key={k}>Place {i+1}<input type="number" name={k} required min="0" defaultValue={r[k]}/></label>)}<button>Save points</button></form>)}</fieldset>}
  {section==='events'&&<fieldset className="competition" disabled={busy}><Link className="create-event-action" href="/admin/events/new">Add new event <span aria-hidden="true">＋</span></Link><div className="portal-tabs">{['','A','B','C'].map(c=><button key={c} onClick={()=>cat(c)} aria-pressed={category===c}>{c?'Category '+c:'All Events'}</button>)}</div><label>Search events<input type="search" value={query} onChange={e=>search(e.target.value)}/></label>
- {filtered.map(e=><details key={e.id} className="panel"><summary>{e.name} · Category {e.category}</summary><p>{e.kind==='team'?(e.max_groups===2?'Two groups of '+e.group_size:'One group of '+e.group_size):'Up to '+e.team_limit+' per team'} · {registrationOpen(d,e)?'Open':'Closed'} · {e.status}</p><EventForm event={e} submit={submit}/><form className="inline" onSubmit={x=>{if(confirm('Delete '+e.name+'?'))submit(x,'delete_event');else x.preventDefault()}}><input type="hidden" name="event_id" value={e.id}/><button>Delete event</button></form></details>)}{!filtered.length&&<p>No matching events.</p>}</fieldset>}
+ {filtered.map(e=><details key={e.id} className="panel"><summary>{e.name} · Category {e.category}</summary><p>{e.kind==='team'?(e.max_groups===2?'Two groups of '+e.group_size:'One group of '+e.group_size):'Up to '+e.team_limit+' per team'} · {registrationOpen(d,e)?'Open':'Closed'} · {e.status}</p><EventRegistrationTimestamps event={e} teams={d.teams} entries={d.entries}/><EventForm event={e} submit={submit}/><form className="inline" onSubmit={x=>{if(confirm('Delete '+e.name+'?'))submit(x,'delete_event');else x.preventDefault()}}><input type="hidden" name="event_id" value={e.id}/><button>Delete event</button></form></details>)}{!filtered.length&&<p>No matching events.</p>}</fieldset>}
  {section==='registrations'&&<Registrations data={d} q={q} submit={submit} busy={busy}/>}</>
 }
 function Registrations({data:d,q,submit,busy}:{data:Dashboard;q:Params;submit:ReturnType<typeof useStaffForm>['submit'];busy:boolean}){
