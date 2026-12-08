@@ -56,6 +56,9 @@ export function POST(req: NextRequest) {
     else {
       const members = (b.members || b.student_id || '').split(',').filter(Boolean)
       const winners = [b.first || '',b.second || '',b.third || '']
+      const placements = ['first', 'second', 'third'].flatMap((k, idx) =>
+        (b[k] || '').split(',').filter(Boolean).map(entry_id => ({ place: idx + 1, entry_id }))
+      )
       let items:unknown
       if(b.action==='publish_batch'){
         try {items=JSON.parse(b.items)} catch {throw new SportsError(400,'Invalid event selection.')}
@@ -77,6 +80,7 @@ export function POST(req: NextRequest) {
         event_ids,
         members,
         winners,
+        placements: ['draft', 'publish'].includes(b.action) ? placements : undefined,
         previous: (b.previous||'').split(',').filter(Boolean)
       }
       await db('rpc/meet_command','POST',{command:b.action,payload:safePayload})
