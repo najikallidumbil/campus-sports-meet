@@ -198,8 +198,8 @@ export default async function AwardSection({
         </section>
       )}
 
-      {/* Public Top Three Leaderboard on public awards page when enabled */}
-      {!admin && data.public_leaderboard && (
+      {/* Public Top Three Leaderboard on public awards page when enabled (skip in compact mode on homepage where individualNode already renders it) */}
+      {!admin && !compact && data.public_leaderboard && (
         <PublicIndividualChampionship
           visible={data.public_leaderboard}
           topThree={data.top_three ?? data.rows}

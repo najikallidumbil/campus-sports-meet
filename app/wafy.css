@@ -316,25 +316,38 @@ body {color:var(--forest);background:var(--stone);font-family:Inter,"Segoe UI",A
   flex: none;
 }
 .portrait-container .athlete-avatar {
-  width: clamp(52px, 5.2vw, 84px);
-  height: clamp(52px, 5.2vw, 84px);
-  border-radius: 0;
-  background: #22135E;
+  width: clamp(60px, 5.8vw, 84px);
+  height: clamp(60px, 5.8vw, 84px);
+  border-radius: 14px;
+  background: linear-gradient(145deg, #2b1872, #180d42);
+  color: #f0ebf8;
+  font-size: clamp(1rem, 1.5vw, 1.35rem);
+  border: 2px solid rgba(255, 255, 255, 0.16);
   border-bottom: 4px solid var(--team-accent);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+.portrait-container .athlete-avatar .portrait {
+  object-fit: cover;
+  object-position: center top;
 }
 .championship-podium-card.medal-gold .portrait-container .athlete-avatar {
-  width: clamp(64px, 6.4vw, 96px);
-  height: clamp(64px, 6.4vw, 96px);
+  width: clamp(72px, 6.8vw, 96px);
+  height: clamp(72px, 6.8vw, 96px);
+  border-color: rgba(255, 215, 0, 0.45);
 }
 .team-corner-logo {
   position: absolute;
-  right: -4px;
-  bottom: -4px;
+  right: -5px;
+  bottom: -5px;
+  z-index: 2;
 }
 .team-corner-logo .portrait {
-  width: 22px;
-  height: 22px;
-  border: 1px solid var(--forest);
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: #150b3b;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
 }
 .athlete-text {
   min-width: 0;
